@@ -83,7 +83,7 @@ interface OpenRouterModel {
 	 *
 	 * @param priceStr Raw price string from the OpenRouter API response.
 	 * @param key      Optional pricing key (e.g. 'image', 'web_search').
-	 * @returns A polished label like "$0.50/1M" or "$0.02 / image".
+	 * @return A polished label like "$0.50/1M" or "$0.02 / image".
 	 */
 	function formatPrice(priceStr: string | undefined, key?: string): string {
 		if (!priceStr) {
@@ -146,7 +146,7 @@ interface OpenRouterModel {
 	 * E.g., 128000 becomes "128,000".
 	 *
 	 * @param n Context length number.
-	 * @returns Formatted context number string.
+	 * @return Formatted context number string.
 	 */
 	function formatContext(n: number): string {
 		return n.toLocaleString();
@@ -156,7 +156,7 @@ interface OpenRouterModel {
 	 * Simple HTML escaping utility to protect against basic injection.
 	 *
 	 * @param str The unsafe text string.
-	 * @returns An HTML-safe string.
+	 * @return An HTML-safe string.
 	 */
 	function escapeHtml(str: string): string {
 		return str
@@ -171,7 +171,7 @@ interface OpenRouterModel {
 	 * Extracts provider info for brand styling from model ID.
 	 *
 	 * @param modelId Model identifier string.
-	 * @returns Object with provider display name and CSS class.
+	 * @return Object with provider display name and CSS class.
 	 */
 	function getProviderInfo(modelId: string): {
 		label: string;
@@ -248,7 +248,7 @@ interface OpenRouterModel {
 	 *
 	 * @param text  Full text to search within.
 	 * @param query Searching characters.
-	 * @returns Highlighted HTML string.
+	 * @return Highlighted HTML string.
 	 */
 	function highlightText(text: string, query: string): string {
 		if (!query) {
@@ -569,7 +569,7 @@ interface OpenRouterModel {
 	 * Filters loaded image generation models based on our active search terms.
 	 *
 	 * @param query Active search term.
-	 * @returns Matches array list of image models.
+	 * @return Matches array list of image models.
 	 */
 	function getImageModelMatches(query: string): OpenRouterModel[] {
 		const imageModels = allImageModels;
@@ -762,7 +762,7 @@ interface OpenRouterModel {
 	 * Filters loaded text-to-speech models based on our active search terms.
 	 *
 	 * @param query Active search term.
-	 * @returns Matches array list of text-to-speech models.
+	 * @return Matches array list of text-to-speech models.
 	 */
 	function getTtsModelMatches(query: string): OpenRouterModel[] {
 		const ttsModels = allTtsModels;
@@ -938,7 +938,7 @@ interface OpenRouterModel {
 	 * Filters loaded text-to-speech models based on our active search terms.
 	 *
 	 * @param query Active search term.
-	 * @returns Matches array list of text-to-speech models.
+	 * @return Matches array list of text-to-speech models.
 	 */
 	function getTtsModelMatches(query: string): OpenRouterModel[] {
 		const ttsModels = allTtsModels;
@@ -1114,7 +1114,7 @@ interface OpenRouterModel {
 	 * Filters loaded decision models based on the active search term.
 	 *
 	 * @param query Active search term.
-	 * @returns Matching decision models.
+	 * @return Matching decision models.
 	 */
 	function getDecisionModelMatches(query: string): OpenRouterModel[] {
 		if (!query) {
