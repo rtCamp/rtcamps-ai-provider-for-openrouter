@@ -24,13 +24,13 @@
 		"@wordpress/i18n": "^6.30.0"
 	},
 	"devDependencies": {
-		"@wordpress/eslint-plugin": "^24.5.0",
-		"@wordpress/scripts": "^31.8.0",
-		"eslint": "^8.57.1",
+		"@wordpress/eslint-plugin": "^28.2.0",
+		"@wordpress/scripts": "^37.2.0",
+		"eslint": "^9.39.5",
 		"eslint-plugin-eslint-comments": "^3.2.0",
 		"eslint-plugin-import": "^2.32.0",
 		"npm-run-all": "^4.1.5",
-		"typescript": "^5.9.3"
+		"typescript": "^6.0.3"
 	},
 	"scripts": {
 		"build": "wp-scripts build",
@@ -48,26 +48,13 @@
 		"plugin-zip": "wp-scripts plugin-zip"
 	},
 	"overrides": {
-		"@babel/core": "^7.29.7",
-		"@babel/runtime": "^7.27.6",
-		"serialize-javascript": ">=7.0.3",
-		"webpack-dev-server@<=5.2.0": ">=5.2.1",
-		"minimatch": "^3.1.5",
-		"@opentelemetry/core": ">=2.8.0",
-		"@opentelemetry/instrumentation-knex": ">=0.65.0",
-		"@opentelemetry/instrumentation-mongoose": ">=0.67.0",
-		"@opentelemetry/instrumentation-mysql": ">=0.67.0",
-		"@opentelemetry/instrumentation-mysql2": ">=0.67.0",
-		"@opentelemetry/instrumentation-pg": ">=0.73.0",
-		"@opentelemetry/instrumentation-tedious": ">=0.40.0",
-		"adm-zip": "^0.6.1",
-		"js-yaml": "^4.2.0",
-		"linkify-it": "^5.0.1",
-		"qs": ">=6.16.0",
-		"extract-zip": ">=2.0.1",
-		"uuid": ">=14.0.0",
-		"markdown-it": "^14.1.0",
-		"basic-ftp": ">=6.2.4",
-		"zod": ">=4.6.6"
+		"serialize-javascript": "^7.0.3",
+		"minimatch": "^11.0.1",
+		"glob@7.2.3": {
+			"minimatch": "^3.1.2"
+		},
+		"smol-toml": "^1.9.0",
+		"katex": "^0.18.2",
+		"js-yaml": "^5.4.1"
 	}
 }
