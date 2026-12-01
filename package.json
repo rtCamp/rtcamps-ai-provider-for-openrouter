@@ -20,7 +20,7 @@
 	},
 	"dependencies": {
 		"@wordpress/api-fetch": "^7.57.0",
-		"@wordpress/dom-ready": "^4.57.0",
+		"@wordpress/dom-ready": "^5.2.0",
 		"@wordpress/i18n": "^6.30.0"
 	},
 	"devDependencies": {
