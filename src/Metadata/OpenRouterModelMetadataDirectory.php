@@ -17,13 +17,14 @@ use WordPress\AiClient\Messages\Enums\ModalityEnum;
 use WordPress\AiClient\Providers\ApiBasedImplementation\AbstractApiBasedModelMetadataDirectory;
 use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
 use WordPress\AiClient\Providers\Models\DTO\SupportedOption;
+use WordPress\AiClient\Providers\Models\EmbeddingGeneration\Contracts\EmbeddingGenerationModelInterface;
 use WordPress\AiClient\Providers\Models\Enums\CapabilityEnum;
 use WordPress\AiClient\Providers\Models\Enums\OptionEnum;
 
 /**
  * Class for the OpenRouter model metadata directory.
  *
- * Returns only the models selected in plugin settings (text + image + speech) as
+ * Returns only the models selected in plugin settings (text + image + speech + embedding) as
  * metadata entries used by the AI client for capability matching.
  *
  * @since 1.0.0
@@ -59,6 +60,17 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 				$models_map[ $tts_model_id ] = $this->createCombinedTtsModelMetadata( $models_map[ $tts_model_id ], $tts_model_id );
 			} else {
 				$models_map[ $tts_model_id ] = $this->createTtsModelMetadata( $tts_model_id );
+			}
+		}
+
+		if ( interface_exists( EmbeddingGenerationModelInterface::class ) ) {
+			$embedding_model_id = trim( OpenRouterSettings::get_selected_embedding_model() );
+			if ( '' !== $embedding_model_id ) {
+				if ( isset( $models_map[ $embedding_model_id ] ) ) {
+					$models_map[ $embedding_model_id ] = $this->createCombinedEmbeddingModelMetadata( $models_map[ $embedding_model_id ], $embedding_model_id );
+				} else {
+					$models_map[ $embedding_model_id ] = $this->createEmbeddingModelMetadata( $embedding_model_id );
+				}
 			}
 		}
 
@@ -259,6 +271,70 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 			}
 			if ( ! $found ) {
 				$options[] = $tts_opt;
+			}
+		}
+
+		return new ModelMetadata(
+			$model_id,
+			$model_id,
+			$capabilities,
+			$options
+		);
+	}
+
+	/**
+	 * Creates metadata for the selected embedding model.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $model_id The model identifier.
+	 * @return ModelMetadata The model metadata.
+	 */
+	private function createEmbeddingModelMetadata( string $model_id ): ModelMetadata {
+		$options = [
+			new SupportedOption( OptionEnum::inputModalities(), [ [ ModalityEnum::text() ] ] ),
+			new SupportedOption( OptionEnum::customOptions() ),
+		];
+
+		if ( method_exists( OptionEnum::class, 'dimensions' ) ) {
+			$options[] = new SupportedOption( OptionEnum::dimensions() );
+		}
+
+		return new ModelMetadata(
+			$model_id,
+			$model_id,
+			[
+				CapabilityEnum::embeddingGeneration(),
+			],
+			$options
+		);
+	}
+
+	/**
+	 * Adds embedding generation capabilities and options to existing model metadata.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param ModelMetadata $existing Existing model metadata.
+	 * @param string        $model_id The model identifier.
+	 * @return ModelMetadata Merged model metadata.
+	 */
+	private function createCombinedEmbeddingModelMetadata( ModelMetadata $existing, string $model_id ): ModelMetadata {
+		$capabilities   = $existing->getSupportedCapabilities();
+		$capabilities[] = CapabilityEnum::embeddingGeneration();
+
+		$options        = $existing->getSupportedOptions();
+		$embedding_meta = $this->createEmbeddingModelMetadata( $model_id );
+		foreach ( $embedding_meta->getSupportedOptions() as $embedding_opt ) {
+			$found = false;
+			foreach ( $options as $opt ) {
+				if ( $opt->getName()->is( $embedding_opt->getName() ) ) {
+					$found = true;
+					break;
+				}
+			}
+			if ( ! $found ) {
+				$options[] = $embedding_opt;
 			}
 		}
 

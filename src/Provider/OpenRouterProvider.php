@@ -13,6 +13,7 @@ namespace rtCamp\AIProviderForOpenRouter\Provider;
 
 use rtCamp\AIProviderForOpenRouter\Metadata\OpenRouterModelMetadataDirectory;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterDecisionModel;
+use rtCamp\AIProviderForOpenRouter\Models\OpenRouterEmbeddingGenerationModel;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterImageGenerationModel;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterTextGenerationModel;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterTextToSpeechConversionModel;
@@ -30,6 +31,7 @@ use WordPress\AiClient\Providers\Models\Contracts\ModelInterface;
 use WordPress\AiClient\Providers\Models\DTO\ModelConfig;
 use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
 use WordPress\AiClient\Providers\Models\DTO\SupportedOption;
+use WordPress\AiClient\Providers\Models\EmbeddingGeneration\Contracts\EmbeddingGenerationModelInterface;
 use WordPress\AiClient\Providers\Models\Enums\OptionEnum;
 
 /**
@@ -163,10 +165,24 @@ class OpenRouterProvider extends AbstractApiProvider {
 			return new OpenRouterTextToSpeechConversionModel( $model_metadata, $provider_metadata );
 		}
 
+		if (
+			in_array( 'embedding_generation', $capabilities_string_list, true ) &&
+			interface_exists( EmbeddingGenerationModelInterface::class )
+		) {
+			return new OpenRouterEmbeddingGenerationModel( $model_metadata, $provider_metadata );
+		}
+
 		$capabilities = $model_metadata->getSupportedCapabilities();
 		foreach ( $capabilities as $capability ) {
 			if ( $capability->isTextToSpeechConversion() ) {
 				return new OpenRouterTextToSpeechConversionModel( $model_metadata, $provider_metadata );
+			}
+			if (
+				method_exists( $capability, 'isEmbeddingGeneration' ) &&
+				$capability->isEmbeddingGeneration() &&
+				interface_exists( EmbeddingGenerationModelInterface::class )
+			) {
+				return new OpenRouterEmbeddingGenerationModel( $model_metadata, $provider_metadata );
 			}
 			if ( $capability->isTextGeneration() ) {
 				return new OpenRouterTextGenerationModel( $model_metadata, $provider_metadata );
@@ -189,7 +205,7 @@ class OpenRouterProvider extends AbstractApiProvider {
 			// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Provider documentation reference URL.
 			'https://openrouter.ai/docs/api/reference/overview',
 			RequestAuthenticationMethod::apiKey(),
-			__( 'Text, image, and speech generation using various models.', 'rtcamps-ai-provider-for-openrouter' ),
+			__( 'Text, image, speech, and embedding generation using various models.', 'rtcamps-ai-provider-for-openrouter' ),
 			RTCAMPS_AI_PROVIDER_FOR_OPENROUTER_PLUGIN_DIR . 'assets/images/openrouter-logo.svg'
 		);
 	}
