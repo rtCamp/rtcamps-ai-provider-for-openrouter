@@ -4,7 +4,7 @@
  *
  * @package rtcamp/rtcamps-ai-provider-for-openrouter
  *
- * @since 1.3.0
+ * @since x.x.x
  */
 
 declare( strict_types=1 );
@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class for an OpenRouter embedding generation model using the Embeddings API.
  *
- * @since 1.3.0
+ * @since x.x.x
  *
  * @phpstan-type EmbeddingData array{embedding?: list<float|int>, index?: int}
  * @phpstan-type UsageData array{prompt_tokens?: int, total_tokens?: int}
@@ -44,7 +44,7 @@ class OpenRouterEmbeddingGenerationModel extends AbstractApiBasedModel implement
 	/**
 	 * {@inheritDoc}
 	 *
-	 * @since 1.3.0
+	 * @since x.x.x
 	 *
 	 * @param list<MessagePart> $inputs The inputs to embed, one embedding generated per input.
 	 * @return EmbeddingResult Result containing one embedding per input, in input order.
@@ -83,7 +83,7 @@ class OpenRouterEmbeddingGenerationModel extends AbstractApiBasedModel implement
 	/**
 	 * Prepares the given inputs and model configuration into API request parameters.
 	 *
-	 * @since 1.3.0
+	 * @since x.x.x
 	 *
 	 * @param list<MessagePart> $inputs The inputs to generate embeddings for.
 	 * @return array<string, mixed> The parameters for the API request.
@@ -142,7 +142,7 @@ class OpenRouterEmbeddingGenerationModel extends AbstractApiBasedModel implement
 			/**
 			 * Filters the request parameters sent to OpenRouter's embeddings endpoint.
 			 *
-			 * @since 1.3.0
+			 * @since x.x.x
 			 *
 			 * @param array<string, mixed> $params Request parameters for OpenRouter embeddings.
 			 */
@@ -156,7 +156,7 @@ class OpenRouterEmbeddingGenerationModel extends AbstractApiBasedModel implement
 	/**
 	 * Checks the HTTP response and throws on API or model-level errors.
 	 *
-	 * @since 1.3.0
+	 * @since x.x.x
 	 *
 	 * @param Response $response The HTTP response to check.
 	 * @throws \WordPress\AiClient\Providers\Http\Exception\ResponseException On error.
@@ -182,7 +182,7 @@ class OpenRouterEmbeddingGenerationModel extends AbstractApiBasedModel implement
 	/**
 	 * Parses the response from the API endpoint to an embedding result.
 	 *
-	 * @since 1.3.0
+	 * @since x.x.x
 	 *
 	 * @param Response $response The response from the API endpoint.
 	 * @return EmbeddingResult The parsed embedding result.

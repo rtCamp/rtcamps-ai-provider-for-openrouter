@@ -149,6 +149,7 @@ class OpenRouterProvider extends AbstractApiProvider {
 	 * @throws \WordPress\AiClient\Common\Exception\RuntimeException If the model capabilities are unsupported.
 	 *
 	 * @since 1.0.0
+	 * @since x.x.x Added embedding generation model support.
 	 */
 	protected static function createModel(
 		ModelMetadata $model_metadata,
