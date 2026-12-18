@@ -31,12 +31,14 @@ class OpenRouterSettings {
 	private const KEY_IMAGE_MODEL = 'image_model';
 	private const KEY_TTS_MODEL      = 'tts_model';
 	private const KEY_TTS_VOICE      = 'tts_voice';
-	private const KEY_DECISION_MODEL = 'decision_model';
-	private const MODELS_TRANSIENT   = 'ai_openrouter_models_v1';
-	private const MODELS_IMAGE_TRANSIENT    = 'ai_openrouter_image_models_v1';
-	private const MODELS_TTS_TRANSIENT      = 'ai_openrouter_tts_models_v1';
-	private const MODELS_DECISION_TRANSIENT = 'ai_openrouter_decision_models_v1';
-	private const MODELS_CACHE_TTL          = HOUR_IN_SECONDS;
+	private const KEY_DECISION_MODEL  = 'decision_model';
+	private const KEY_EMBEDDING_MODEL = 'embedding_model';
+	private const MODELS_TRANSIENT    = 'ai_openrouter_models_v1';
+	private const MODELS_IMAGE_TRANSIENT     = 'ai_openrouter_image_models_v1';
+	private const MODELS_TTS_TRANSIENT       = 'ai_openrouter_tts_models_v1';
+	private const MODELS_DECISION_TRANSIENT  = 'ai_openrouter_decision_models_v1';
+	private const MODELS_EMBEDDING_TRANSIENT = 'ai_openrouter_embedding_models_v1';
+	private const MODELS_CACHE_TTL           = HOUR_IN_SECONDS;
 	// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- AI Provider plugin connects directly to OpenRouter API.
 	private const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models?output_modality=text';
 	// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- AI Provider plugin connects directly to OpenRouter API.
@@ -45,6 +47,8 @@ class OpenRouterSettings {
 	private const OPENROUTER_TTS_MODELS_URL = 'https://openrouter.ai/api/v1/models?output_modalities=speech';
 	// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- AI Provider plugin connects directly to OpenRouter API.
 	private const OPENROUTER_DECISION_MODELS_URL = 'https://openrouter.ai/api/v1/models?output_modalities=decisions';
+	// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- AI Provider plugin connects directly to OpenRouter API.
+	private const OPENROUTER_EMBEDDING_MODELS_URL = 'https://openrouter.ai/api/v1/embeddings/models';
 	private const DEFAULT_TTS_MODEL              = 'heygen/heygen-voice-1-turbo:free';
 
 	/**
@@ -126,6 +130,15 @@ class OpenRouterSettings {
 			self::SECTION_ID,
 			[ 'label_for' => self::OPTION_NAME . '-decision-model-search' ]
 		);
+
+		add_settings_field(
+			self::OPTION_NAME . '_embedding_model',
+			__( 'Embedding Model', 'rtcamps-ai-provider-for-openrouter' ),
+			[ $this, 'render_embedding_model_field' ],
+			self::PAGE_SLUG,
+			self::SECTION_ID,
+			[ 'label_for' => self::OPTION_NAME . '-embedding-model-search' ]
+		);
 	}
 
 	/**
@@ -160,19 +173,22 @@ class OpenRouterSettings {
 		$image_model    = isset( $value[ self::KEY_IMAGE_MODEL ] ) ? sanitize_text_field( (string) $value[ self::KEY_IMAGE_MODEL ] ) : '';
 		$tts_model      = isset( $value[ self::KEY_TTS_MODEL ] ) ? sanitize_text_field( (string) $value[ self::KEY_TTS_MODEL ] ) : '';
 		$tts_voice      = isset( $value[ self::KEY_TTS_VOICE ] ) ? sanitize_text_field( (string) $value[ self::KEY_TTS_VOICE ] ) : '';
-		$decision_model = isset( $value[ self::KEY_DECISION_MODEL ] ) ? sanitize_text_field( (string) $value[ self::KEY_DECISION_MODEL ] ) : '';
-		$model          = trim( $model );
-		$image_model    = trim( $image_model );
-		$tts_model      = trim( $tts_model );
-		$tts_voice      = trim( $tts_voice );
-		$decision_model = trim( $decision_model );
+		$decision_model  = isset( $value[ self::KEY_DECISION_MODEL ] ) ? sanitize_text_field( (string) $value[ self::KEY_DECISION_MODEL ] ) : '';
+		$embedding_model = isset( $value[ self::KEY_EMBEDDING_MODEL ] ) ? sanitize_text_field( (string) $value[ self::KEY_EMBEDDING_MODEL ] ) : '';
+		$model           = trim( $model );
+		$image_model     = trim( $image_model );
+		$tts_model       = trim( $tts_model );
+		$tts_voice       = trim( $tts_voice );
+		$decision_model  = trim( $decision_model );
+		$embedding_model = trim( $embedding_model );
 
 		return [
-			self::KEY_MODEL          => $model,
-			self::KEY_IMAGE_MODEL    => $image_model,
-			self::KEY_TTS_MODEL      => $tts_model,
-			self::KEY_TTS_VOICE      => $tts_voice,
-			self::KEY_DECISION_MODEL => $decision_model,
+			self::KEY_MODEL           => $model,
+			self::KEY_IMAGE_MODEL     => $image_model,
+			self::KEY_TTS_MODEL       => $tts_model,
+			self::KEY_TTS_VOICE       => $tts_voice,
+			self::KEY_DECISION_MODEL  => $decision_model,
+			self::KEY_EMBEDDING_MODEL => $embedding_model,
 		];
 	}
 
@@ -499,6 +515,56 @@ class OpenRouterSettings {
 	}
 
 	/**
+	 * Renders the Embedding Model field.
+	 *
+	 * @since x.x.x
+	 */
+	public function render_embedding_model_field(): void {
+		$settings                = self::get_settings();
+		$current_embedding_model = isset( $settings[ self::KEY_EMBEDDING_MODEL ] ) ? (string) $settings[ self::KEY_EMBEDDING_MODEL ] : '';
+		$input_id                = self::OPTION_NAME . '-embedding-model-search';
+		$hidden_id               = self::OPTION_NAME . '-embedding-model-value';
+		$hidden_name             = self::OPTION_NAME . '[' . self::KEY_EMBEDDING_MODEL . ']';
+		?>
+
+		<div class="openrouter-field-group">
+			<div id="openrouter-embedding-model-container" class="openrouter-field-container">
+				<span class="openrouter-search-icon dashicons dashicons-search"></span>
+				<input
+					type="text"
+					id="<?php echo esc_attr( $input_id ); ?>"
+					class="regular-text openrouter-search-input"
+					placeholder="<?php esc_attr_e( 'Type to search embedding models…', 'rtcamps-ai-provider-for-openrouter' ); ?>"
+					value="<?php echo esc_attr( $current_embedding_model ); ?>"
+					autocomplete="off"
+					aria-label="<?php esc_attr_e( 'Search OpenRouter embedding models', 'rtcamps-ai-provider-for-openrouter' ); ?>"
+				/>
+				<input
+					type="hidden"
+					id="<?php echo esc_attr( $hidden_id ); ?>"
+					name="<?php echo esc_attr( $hidden_name ); ?>"
+					value="<?php echo esc_attr( $current_embedding_model ); ?>"
+				/>
+				<div
+					id="openrouter-embedding-model-dropdown"
+					role="listbox"
+					class="openrouter-dropdown"
+				></div>
+			</div>
+
+			<span class="openrouter-tooltip-wrapper" tabindex="0" aria-describedby="openrouter-embedding-model-tooltip-desc" aria-label="<?php esc_attr_e( 'Embedding model help description', 'rtcamps-ai-provider-for-openrouter' ); ?>">
+				<span class="dashicons dashicons-editor-help"></span>
+				<span id="openrouter-embedding-model-tooltip-desc" role="tooltip" class="openrouter-tooltip-text"><?php esc_html_e( 'Choose a default embedding model for vector generation and semantic search. This autocomplete lists OpenRouter models that support embeddings.', 'rtcamps-ai-provider-for-openrouter' ); ?></span>
+			</span>
+			<span id="openrouter-embedding-model-status" class="openrouter-status"></span>
+		</div>
+
+		<div id="openrouter-embedding-model-info" class="openrouter-info"></div>
+
+		<?php
+	}
+
+	/**
 	 * Enqueues the settings page script.
 	 *
 	 * @since 1.0.0
@@ -540,8 +606,9 @@ class OpenRouterSettings {
 				'selectedModel'         => self::get_selected_model(),
 				'selectedImageModel'    => self::get_selected_image_model(),
 				'selectedTtsModel'      => self::get_selected_tts_model(),
-				'selectedTtsVoice'      => self::get_selected_tts_voice(),
-				'selectedDecisionModel' => self::get_selected_decision_model(),
+				'selectedTtsVoice'       => self::get_selected_tts_voice(),
+				'selectedDecisionModel'  => self::get_selected_decision_model(),
+				'selectedEmbeddingModel' => self::get_selected_embedding_model(),
 				'i18n'               => [
 					'loading'      => __( 'Loading models…', 'rtcamps-ai-provider-for-openrouter' ),
 					'noResults'    => __( 'No models found.', 'rtcamps-ai-provider-for-openrouter' ),
@@ -604,6 +671,16 @@ class OpenRouterSettings {
 			[
 				'methods'             => 'GET',
 				'callback'            => [ $this, 'get_decision_models_endpoint' ],
+				'permission_callback' => [ $this, 'check_rest_permissions' ],
+			]
+		);
+
+		register_rest_route(
+			'rtcamps-ai-provider-for-openrouter/v1',
+			'/embedding-models',
+			[
+				'methods'             => 'GET',
+				'callback'            => [ $this, 'get_embedding_models_endpoint' ],
 				'permission_callback' => [ $this, 'check_rest_permissions' ],
 			]
 		);
@@ -868,6 +945,85 @@ class OpenRouterSettings {
 	}
 
 	/**
+	 * REST API callback for fetching OpenRouter embedding models.
+	 *
+	 * @since x.x.x
+	 *
+	 * @return \WP_REST_Response The REST response.
+	 */
+	public function get_embedding_models_endpoint(): \WP_REST_Response {
+		$models = self::fetch_embedding_models();
+		if ( is_wp_error( $models ) ) {
+			return new \WP_REST_Response(
+				[ 'message' => $models->get_error_message() ],
+				500
+			);
+		}
+
+		return new \WP_REST_Response( $models, 200 );
+	}
+
+	/**
+	 * Fetches and caches available embedding models from OpenRouter.
+	 *
+	 * @since x.x.x
+	 *
+	 * @return array<int, array<string, mixed>>|\WP_Error List of model entries or WP_Error on failure.
+	 */
+	public static function fetch_embedding_models() {
+		$cached = get_transient( self::MODELS_EMBEDDING_TRANSIENT );
+		if ( false !== $cached && is_array( $cached ) ) {
+			return $cached;
+		}
+
+		// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- External request to OpenRouter public models endpoint.
+		$response = wp_remote_get(
+			self::OPENROUTER_EMBEDDING_MODELS_URL,
+			[
+				// phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- OpenRouter model listing may be slow on first request.
+				'timeout' => 15,
+				'headers' => [
+					'Accept' => 'application/json',
+				],
+			]
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return new \WP_Error(
+				'openrouter_embedding_models_error',
+				sprintf(
+					// translators: %s: Error message.
+					__( 'Could not fetch OpenRouter embedding models. Error: %s', 'rtcamps-ai-provider-for-openrouter' ),
+					$response->get_error_message()
+				)
+			);
+		}
+
+		$body = wp_remote_retrieve_body( $response );
+		$data = json_decode( $body, true );
+
+		if ( ! is_array( $data ) || ! isset( $data['data'] ) || ! is_array( $data['data'] ) ) {
+			return new \WP_Error(
+				'openrouter_embedding_models_invalid',
+				__( 'Unexpected response from OpenRouter embedding models endpoint.', 'rtcamps-ai-provider-for-openrouter' )
+			);
+		}
+
+		$models = array_values(
+			array_filter(
+				$data['data'],
+				static function ( $model ) {
+					return is_array( $model ) && isset( $model['id'] ) && is_string( $model['id'] ) && '' !== trim( $model['id'] );
+				}
+			)
+		);
+
+		set_transient( self::MODELS_EMBEDDING_TRANSIENT, $models, self::MODELS_CACHE_TTL );
+
+		return $models;
+	}
+
+	/**
 	 * Returns sorted decision model IDs from OpenRouter.
 	 *
 	 * @since 1.2.0
@@ -958,6 +1114,19 @@ class OpenRouterSettings {
 	}
 
 	/**
+	 * Returns the currently saved embedding model ID.
+	 *
+	 * @since x.x.x
+	 *
+	 * @return string The embedding model identifier, or empty string if none.
+	 */
+	public static function get_selected_embedding_model(): string {
+		$settings        = self::get_settings();
+		$embedding_model = ! empty( $settings[ self::KEY_EMBEDDING_MODEL ] ) ? (string) $settings[ self::KEY_EMBEDDING_MODEL ] : '';
+		return trim( $embedding_model );
+	}
+
+	/**
 	 * Returns cached text-to-speech models from transient.
 	 *
 	 * @since 1.2.0
@@ -995,7 +1164,8 @@ class OpenRouterSettings {
 			self::KEY_IMAGE_MODEL    => '',
 			self::KEY_TTS_MODEL      => self::DEFAULT_TTS_MODEL,
 			self::KEY_TTS_VOICE      => '',
-			self::KEY_DECISION_MODEL => '',
+			self::KEY_DECISION_MODEL  => '',
+			self::KEY_EMBEDDING_MODEL => '',
 		];
 	}
 }
