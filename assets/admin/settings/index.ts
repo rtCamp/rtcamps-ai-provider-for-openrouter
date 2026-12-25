@@ -34,6 +34,7 @@ interface OpenRouterSettingsGlobal {
 	selectedTtsModel?: string;
 	selectedTtsVoice?: string;
 	selectedDecisionModel?: string;
+	selectedEmbeddingModel?: string;
 	i18n?: OpenRouterSettingsI18n;
 }
 
@@ -67,10 +68,12 @@ interface OpenRouterModel {
 	let allImageModels: OpenRouterModel[] = [];
 	let allTtsModels: OpenRouterModel[] = [];
 	let allDecisionModels: OpenRouterModel[] = [];
+	let allEmbeddingModels: OpenRouterModel[] = [];
 	let isLoaded = false;
 	let isImageLoaded = false;
 	let isTtsLoaded = false;
 	let isDecisionLoaded = false;
+	let isEmbeddingLoaded = false;
 
 	const settings = window.AIProviderForOpenRouterByrtCampSettings || {};
 	const i18n = settings.i18n || {};
@@ -1226,6 +1229,114 @@ interface OpenRouterModel {
 	}
 
 	/**
+	 * Filters loaded embedding models based on the active search term.
+	 *
+	 * @param query Active search term.
+	 * @return Matching embedding models.
+	 */
+	function getEmbeddingModelMatches( query: string ): OpenRouterModel[] {
+		if ( ! query ) {
+			return allEmbeddingModels;
+		}
+
+		return allEmbeddingModels.filter( function ( model ) {
+			const id =
+				typeof model.id === 'string' ? model.id.toLowerCase() : '';
+			const name =
+				typeof model.name === 'string' ? model.name.toLowerCase() : '';
+			return id.indexOf( query ) !== -1 || name.indexOf( query ) !== -1;
+		} );
+	}
+
+	/**
+	 * Filters embedding models and renders matching dropdown suggestions.
+	 *
+	 * @param query                Search query.
+	 * @param dropdown             Dropdown element.
+	 * @param embeddingSearchInput Autocomplete input.
+	 * @param embeddingHiddenInput Hidden value storage input.
+	 * @param embeddingInfoEl      Information badge container.
+	 */
+	function filterEmbeddingModels(
+		query: string,
+		dropdown: HTMLElement,
+		embeddingSearchInput: HTMLInputElement,
+		embeddingHiddenInput: HTMLInputElement,
+		embeddingInfoEl: HTMLElement
+	): void {
+		renderDropdown(
+			getEmbeddingModelMatches( query ).slice( 0, 5 ),
+			dropdown,
+			embeddingSearchInput,
+			embeddingHiddenInput,
+			embeddingInfoEl,
+			query
+		);
+	}
+
+	/**
+	 * Fetches embedding models and resolves pre-loaded pricing cards.
+	 *
+	 * @param savedEmbeddingModel Saved embedding model identifier value.
+	 * @param embeddingStatusEl   Status element container.
+	 * @param embeddingInfoEl     Information details card container.
+	 */
+	function loadEmbeddingModels(
+		savedEmbeddingModel: string,
+		embeddingStatusEl: HTMLElement,
+		embeddingInfoEl: HTMLElement
+	): void {
+		embeddingStatusEl.textContent =
+			i18n.loading ||
+			__( 'Loading models…', 'rtcamps-ai-provider-for-openrouter' );
+		embeddingStatusEl.className =
+			'openrouter-status openrouter-status-loading';
+
+		apiFetch< OpenRouterModel[] >( {
+			path: '/rtcamps-ai-provider-for-openrouter/v1/embedding-models',
+		} )
+			.then( function ( data ) {
+				allEmbeddingModels = data;
+				isEmbeddingLoaded = true;
+
+				embeddingStatusEl.textContent =
+					allEmbeddingModels.length +
+					' ' +
+					__(
+						'embedding models available.',
+						'rtcamps-ai-provider-for-openrouter'
+					);
+				embeddingStatusEl.className =
+					'openrouter-status openrouter-status-ready';
+				embeddingStatusEl.style.color = '';
+
+				if ( savedEmbeddingModel ) {
+					const selectedEmbeddingModelData = getEmbeddingModelMatches(
+						''
+					).find( function ( model ) {
+						return model.id === savedEmbeddingModel;
+					} ) || { id: savedEmbeddingModel };
+					renderModelInfo(
+						selectedEmbeddingModelData,
+						embeddingInfoEl
+					);
+				}
+			} )
+			.catch( function ( error: unknown ) {
+				const err = error as { message?: string };
+				embeddingStatusEl.textContent =
+					err?.message ||
+					i18n.errorLoad ||
+					__(
+						'Could not load models.',
+						'rtcamps-ai-provider-for-openrouter'
+					);
+				embeddingStatusEl.className = 'openrouter-status';
+				embeddingStatusEl.style.color = '#d63638';
+			} );
+	}
+
+	/**
 	 * Bootstraps autocompletes and layout handles once settings are loaded.
 	 */
 	function init(): void {
@@ -1294,6 +1405,7 @@ interface OpenRouterModel {
 		const savedImageModel = settings.selectedImageModel || '';
 		const savedTtsModel = settings.selectedTtsModel || '';
 		const savedDecisionModel = settings.selectedDecisionModel || '';
+		const savedEmbeddingModel = settings.selectedEmbeddingModel || '';
 
 		const decisionSearchInput = document.getElementById(
 			'ai_provider_for_openrouter_by_rtcamp_settings-decision-model-search'
@@ -1311,6 +1423,22 @@ interface OpenRouterModel {
 			'openrouter-decision-model-status'
 		);
 
+		const embeddingSearchInput = document.getElementById(
+			'ai_provider_for_openrouter_by_rtcamp_settings-embedding-model-search'
+		) as HTMLInputElement | null;
+		const embeddingHiddenInput = document.getElementById(
+			'ai_provider_for_openrouter_by_rtcamp_settings-embedding-model-value'
+		) as HTMLInputElement | null;
+		const embeddingDropdown = document.getElementById(
+			'openrouter-embedding-model-dropdown'
+		);
+		const embeddingInfoEl = document.getElementById(
+			'openrouter-embedding-model-info'
+		);
+		const embeddingStatusEl = document.getElementById(
+			'openrouter-embedding-model-status'
+		);
+
 		// Trigger model loading
 		loadModels( savedModel, statusEl, infoEl );
 		loadImageModels( savedImageModel, imageStatusEl, imageInfoEl );
@@ -1319,6 +1447,13 @@ interface OpenRouterModel {
 				savedDecisionModel,
 				decisionStatusEl,
 				decisionInfoEl
+			);
+		}
+		if ( embeddingStatusEl && embeddingInfoEl ) {
+			loadEmbeddingModels(
+				savedEmbeddingModel,
+				embeddingStatusEl,
+				embeddingInfoEl
 			);
 		}
 		if ( ttsStatusEl && ttsInfoEl ) {
@@ -1643,6 +1778,70 @@ interface OpenRouterModel {
 			decisionSearchInput.addEventListener( 'keydown', function ( e ) {
 				if ( e.key === 'Escape' ) {
 					decisionDropdown.style.display = 'none';
+				}
+			} );
+		}
+
+		// Embedding Model inputs and events
+		if (
+			embeddingSearchInput &&
+			embeddingHiddenInput &&
+			embeddingDropdown &&
+			embeddingInfoEl &&
+			embeddingStatusEl
+		) {
+			embeddingSearchInput.addEventListener( 'input', function () {
+				embeddingHiddenInput.value = this.value.trim();
+
+				if ( ! isEmbeddingLoaded ) {
+					return;
+				}
+
+				filterEmbeddingModels(
+					this.value.trim().toLowerCase(),
+					embeddingDropdown,
+					embeddingSearchInput,
+					embeddingHiddenInput,
+					embeddingInfoEl
+				);
+			} );
+
+			embeddingSearchInput.addEventListener( 'focus', function () {
+				if ( ! isEmbeddingLoaded ) {
+					embeddingStatusEl.textContent =
+						i18n.loading ||
+						__(
+							'Loading models…',
+							'rtcamps-ai-provider-for-openrouter'
+						);
+					return;
+				}
+
+				embeddingStatusEl.textContent =
+					getEmbeddingModelMatches( '' ).length +
+					' ' +
+					__(
+						'embedding models available.',
+						'rtcamps-ai-provider-for-openrouter'
+					);
+				filterEmbeddingModels(
+					this.value.trim().toLowerCase(),
+					embeddingDropdown,
+					embeddingSearchInput,
+					embeddingHiddenInput,
+					embeddingInfoEl
+				);
+			} );
+
+			embeddingSearchInput.addEventListener( 'blur', function () {
+				setTimeout( function () {
+					embeddingDropdown.style.display = 'none';
+				}, 200 );
+			} );
+
+			embeddingSearchInput.addEventListener( 'keydown', function ( e ) {
+				if ( e.key === 'Escape' ) {
+					embeddingDropdown.style.display = 'none';
 				}
 			} );
 		}
