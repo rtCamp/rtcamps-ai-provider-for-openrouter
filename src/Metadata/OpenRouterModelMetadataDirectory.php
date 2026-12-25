@@ -285,7 +285,7 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	/**
 	 * Creates metadata for the selected embedding model.
 	 *
-	 * @since x.x.x
+	 * @since 1.2.5
 	 *
 	 * @param string $model_id The model identifier.
 	 * @return ModelMetadata The model metadata.
@@ -313,7 +313,7 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	/**
 	 * Adds embedding generation capabilities and options to existing model metadata.
 	 *
-	 * @since x.x.x
+	 * @since 1.2.5
 	 *
 	 * @param ModelMetadata $existing Existing model metadata.
 	 * @param string        $model_id The model identifier.
