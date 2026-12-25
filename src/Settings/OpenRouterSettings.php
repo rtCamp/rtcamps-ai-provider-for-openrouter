@@ -517,7 +517,7 @@ class OpenRouterSettings {
 	/**
 	 * Renders the Embedding Model field.
 	 *
-	 * @since x.x.x
+	 * @since 1.2.5
 	 */
 	public function render_embedding_model_field(): void {
 		$settings                = self::get_settings();
@@ -947,7 +947,7 @@ class OpenRouterSettings {
 	/**
 	 * REST API callback for fetching OpenRouter embedding models.
 	 *
-	 * @since x.x.x
+	 * @since 1.2.5
 	 *
 	 * @return \WP_REST_Response The REST response.
 	 */
@@ -966,7 +966,7 @@ class OpenRouterSettings {
 	/**
 	 * Fetches and caches available embedding models from OpenRouter.
 	 *
-	 * @since x.x.x
+	 * @since 1.2.5
 	 *
 	 * @return array<int, array<string, mixed>>|\WP_Error List of model entries or WP_Error on failure.
 	 */
@@ -1116,7 +1116,7 @@ class OpenRouterSettings {
 	/**
 	 * Returns the currently saved embedding model ID.
 	 *
-	 * @since x.x.x
+	 * @since 1.2.5
 	 *
 	 * @return string The embedding model identifier, or empty string if none.
 	 */
