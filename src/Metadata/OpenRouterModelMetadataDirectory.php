@@ -151,35 +151,70 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	 * Creates metadata for a model selected as both text and image model.
 	 *
 	 * @since 1.0.0
+	 * @since 1.2.5 Merges image model options with text model options.
 	 *
 	 * @param string $model_id The model identifier.
 	 */
 	private function createCombinedModelMetadata( string $model_id ): ModelMetadata {
+		$text_meta  = $this->createTextModelMetadata( $model_id );
+		$image_meta = $this->createImageModelMetadata( $model_id );
+
+		$capabilities = $text_meta->getSupportedCapabilities();
+		foreach ( $image_meta->getSupportedCapabilities() as $capability ) {
+			if ( ! in_array( $capability, $capabilities, true ) ) {
+				$capabilities[] = $capability;
+			}
+		}
+
+		$options = $text_meta->getSupportedOptions();
+		foreach ( $image_meta->getSupportedOptions() as $image_opt ) {
+			$matched_index = null;
+			foreach ( $options as $index => $existing_opt ) {
+				if ( $existing_opt->getName()->is( $image_opt->getName() ) ) {
+					$matched_index = $index;
+					break;
+				}
+			}
+
+			if ( null === $matched_index ) {
+				$options[] = $image_opt;
+			} else {
+				$options[ $matched_index ] = $this->merge_supported_option( $options[ $matched_index ], $image_opt );
+			}
+		}
+
 		return new ModelMetadata(
 			$model_id,
 			$model_id,
-			[
-				CapabilityEnum::textGeneration(),
-				CapabilityEnum::chatHistory(),
-				CapabilityEnum::imageGeneration(),
-			],
-			[
-				new SupportedOption( OptionEnum::systemInstruction() ),
-				new SupportedOption( OptionEnum::candidateCount() ),
-				new SupportedOption( OptionEnum::maxTokens() ),
-				new SupportedOption( OptionEnum::temperature() ),
-				new SupportedOption( OptionEnum::topP() ),
-				new SupportedOption( OptionEnum::stopSequences() ),
-				new SupportedOption( OptionEnum::frequencyPenalty() ),
-				new SupportedOption( OptionEnum::presencePenalty() ),
-				new SupportedOption( OptionEnum::outputMimeType(), [ 'text/plain', 'application/json' ] ),
-				new SupportedOption( OptionEnum::outputSchema() ),
-				new SupportedOption( OptionEnum::functionDeclarations() ),
-				new SupportedOption( OptionEnum::customOptions() ),
-				new SupportedOption( OptionEnum::outputModalities(), [ [ ModalityEnum::text() ] ] ),
-				new SupportedOption( OptionEnum::inputModalities(), [ [ ModalityEnum::text() ], [ ModalityEnum::text(), ModalityEnum::image() ] ] ),
-			]
+			$capabilities,
+			array_values( $options )
 		);
+	}
+
+	/**
+	 * Merges two SupportedOption instances with the same option name.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param SupportedOption $existing Existing supported option.
+	 * @param SupportedOption $incoming Incoming supported option to merge.
+	 */
+	private function merge_supported_option( SupportedOption $existing, SupportedOption $incoming ): SupportedOption {
+		$existing_values = $existing->getSupportedValues();
+		$incoming_values = $incoming->getSupportedValues();
+
+		if ( null === $existing_values || null === $incoming_values ) {
+			return new SupportedOption( $existing->getName() );
+		}
+
+		$merged = $existing_values;
+		foreach ( $incoming_values as $value ) {
+			if ( ! $existing->isSupportedValue( $value ) ) {
+				$merged[] = $value;
+			}
+		}
+
+		return new SupportedOption( $existing->getName(), array_values( $merged ) );
 	}
 
 	/**

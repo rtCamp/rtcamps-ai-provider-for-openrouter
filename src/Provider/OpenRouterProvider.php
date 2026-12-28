@@ -15,6 +15,7 @@ use rtCamp\AIProviderForOpenRouter\Metadata\OpenRouterModelMetadataDirectory;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterDecisionModel;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterEmbeddingGenerationModel;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterImageGenerationModel;
+use rtCamp\AIProviderForOpenRouter\Models\OpenRouterTextAndImageGenerationModel;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterTextGenerationModel;
 use rtCamp\AIProviderForOpenRouter\Models\OpenRouterTextToSpeechConversionModel;
 use rtCamp\AIProviderForOpenRouter\Settings\OpenRouterSettings;
@@ -157,6 +158,13 @@ class OpenRouterProvider extends AbstractApiProvider {
 	): ModelInterface {
 
 		$capabilities_string_list = $model_metadata->toArray()[ ModelMetadata::KEY_SUPPORTED_CAPABILITIES ];
+
+		if (
+			in_array( 'text_generation', $capabilities_string_list, true ) &&
+			in_array( 'image_generation', $capabilities_string_list, true )
+		) {
+			return new OpenRouterTextAndImageGenerationModel( $model_metadata, $provider_metadata );
+		}
 
 		if ( in_array( 'image_generation', $capabilities_string_list, true ) ) {
 			return new OpenRouterImageGenerationModel( $model_metadata, $provider_metadata );
