@@ -47,7 +47,7 @@ use WordPress\AiClient\Results\Enums\FinishReasonEnum;
  *     messages: list<array{role: string, content: string}>,
  *     modalities: list<string>,
  *     n?: int,
- *     size?: string,
+ *     image_config?: array<string, mixed>,
  *     ...<string, mixed>
  * }
  * @phpstan-type ImageMessageData array{
@@ -139,11 +139,15 @@ class OpenRouterImageGenerationModel extends AbstractApiBasedModel implements Im
 		$output_media_orientation = $config->getOutputMediaOrientation();
 		$output_media_aspect      = $config->getOutputMediaAspectRatio();
 		if ( null !== $output_media_orientation || null !== $output_media_aspect ) {
-			$params['size'] = $this->prepareSizeParam( $output_media_orientation, $output_media_aspect );
+			$params['image_config'] = [ 'aspect_ratio' => $this->prepareAspectRatio( $output_media_orientation, $output_media_aspect ) ];
 		}
 
 		$custom_options = $config->getCustomOptions();
 		foreach ( $custom_options as $key => $value ) {
+			if ( 'image_config' === $key && isset( $params['image_config'] ) && is_array( $value ) ) {
+				$params['image_config'] = array_merge( $value, $params['image_config'] );
+				continue;
+			}
 			if ( isset( $params[ $key ] ) ) {
 				throw new InvalidArgumentException( esc_html( sprintf( 'The custom option "%s" conflicts with an existing parameter.', $key ) ) );
 			}
@@ -347,41 +351,28 @@ class OpenRouterImageGenerationModel extends AbstractApiBasedModel implements Im
 	}
 
 	/**
-	 * Prepares OpenAI-compatible image size from orientation or aspect ratio.
+	 * Gets the aspect ratio to send, from the requested aspect ratio or orientation.
 	 *
-	 * @since 1.0.0
+	 * @since 1.2.5
 	 *
 	 * @param MediaOrientationEnum|null $orientation Media orientation.
 	 * @param string|null               $aspect_ratio Aspect ratio.
 	 */
-	private function prepareSizeParam( ?MediaOrientationEnum $orientation, ?string $aspect_ratio ): string {
+	private function prepareAspectRatio( ?MediaOrientationEnum $orientation, ?string $aspect_ratio ): string {
 		if ( null !== $aspect_ratio ) {
-			switch ( $aspect_ratio ) {
-				case '1:1':
-					return '1024x1024';
-				case '3:2':
-					return '1536x1024';
-				case '7:4':
-					return '1792x1024';
-				case '2:3':
-					return '1024x1536';
-				case '4:7':
-					return '1024x1792';
-				default:
-					throw new InvalidArgumentException( esc_html( sprintf( 'The aspect ratio "%s" is not supported.', $aspect_ratio ) ) );
-			}
+			return $aspect_ratio;
 		}
 
 		if ( null !== $orientation ) {
 			if ( $orientation->isLandscape() ) {
-				return '1536x1024';
+				return '3:2';
 			}
 			if ( $orientation->isPortrait() ) {
-				return '1024x1536';
+				return '2:3';
 			}
 		}
 
-		return '1024x1024';
+		return '1:1';
 	}
 
 	/**

@@ -13,6 +13,7 @@ namespace rtCamp\AIProviderForOpenRouter\Metadata;
 
 use rtCamp\AIProviderForOpenRouter\Settings\OpenRouterSettings;
 use WordPress\AiClient\Files\Enums\FileTypeEnum;
+use WordPress\AiClient\Files\Enums\MediaOrientationEnum;
 use WordPress\AiClient\Messages\Enums\ModalityEnum;
 use WordPress\AiClient\Providers\ApiBasedImplementation\AbstractApiBasedModelMetadataDirectory;
 use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
@@ -133,6 +134,14 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 				new SupportedOption( OptionEnum::candidateCount() ),
 				new SupportedOption( OptionEnum::outputMimeType(), array( 'image/png', 'image/jpeg', 'image/webp' ) ),
 				new SupportedOption( OptionEnum::outputFileType(), array( FileTypeEnum::inline() ) ),
+				new SupportedOption(
+					OptionEnum::outputMediaOrientation(),
+					array( MediaOrientationEnum::square(), MediaOrientationEnum::landscape(), MediaOrientationEnum::portrait() )
+				),
+				new SupportedOption(
+					OptionEnum::outputMediaAspectRatio(),
+					array( '1:1', '3:2', '2:3', '4:3', '3:4', '4:5', '5:4', '16:9', '9:16' )
+				),
 				new SupportedOption( OptionEnum::customOptions() ),
 			]
 		);
