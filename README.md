@@ -56,8 +56,9 @@ rtCamp’s AI Provider for OpenRouter solves this by:
 - **Text to Speech (TTS):** Speech synthesis via OpenRouter's audio speech endpoint (`/api/v1/audio/speech`)
 - **Voice Selection:** Dynamic voice dropdown populated from each TTS model's supported voices
 - **Decision Models:** Structured question answering via OpenRouter's System One and alpha decision endpoints with calibrated probabilities
+- **Embedding Generation:** Vector embedding generation via OpenRouter's embeddings endpoint (`/api/v1/embeddings`)
 - **Model Discovery:** Settings autocomplete backed by live model discovery
-- **Multi-Model Config:** Separate default model settings for text, image, text-to-speech, and decision models
+- **Multi-Model Config:** Separate default model settings for text, image, text-to-speech, decision, and embedding models
 - **Smart Exposure:** If multiple settings point to the same model, it is exposed once with combined capabilities
 - **Environment Overrides:** `OPENROUTER_BASE_URL` and `RTCAMPS_AI_PROVIDER_FOR_OPENROUTER_API_KEY` constants for advanced deployments
 
@@ -71,10 +72,12 @@ The plugin communicates with OpenRouter's API provided by OpenRouter, Inc. at `h
 | `GET /models?output_modality=image` | Populate image model autocomplete in settings | Admin views Settings or queries REST image-models endpoint |
 | `GET /models?output_modalities=speech` | Populate TTS model autocomplete and voices in settings | Admin views Settings or queries REST tts-models endpoint |
 | `GET /models` (decision models) | Populate decision model autocomplete in settings | Admin views Settings or queries REST decision-models endpoint |
+| `GET /embeddings/models` | Populate embedding model autocomplete in settings | Admin views Settings or queries REST embedding-models endpoint |
 | `POST /chat/completions` | Text generation requests | User explicitly initiates text generation via AI Client |
 | `POST /chat/completions` + `modalities: ["image"]` | Image generation requests | User explicitly initiates image generation via AI Client |
 | `POST /audio/speech` | Text-to-speech conversion requests | User explicitly initiates speech synthesis via AI Client |
 | `POST /systemone` or `POST /alpha/decisions` | Decision model evaluations | Developer initiates decision request via `OpenRouterProvider::decisionModel()` |
+| `POST /embeddings` | Embedding generation requests | User or feature explicitly initiates embedding generation via AI Client |
 
 For more information, please review the [OpenRouter Terms of Service](https://openrouter.ai/terms) and [OpenRouter Privacy Policy](https://openrouter.ai/privacy).
 
@@ -82,7 +85,7 @@ For more information, please review the [OpenRouter Terms of Service](https://op
 
 - Only models available through OpenRouter are supported; models exclusive to other providers require separate plugins.
 - Image generation, speech synthesis, and decision models depend on OpenRouter's supported models — availability and pricing may vary.
-- The plugin exposes the models configured in settings (text, image, and speech) for the WordPress AI Client; dynamic per-request model selection is not supported through the standard AI Client registry at this time. Decision models are accessed directly via `OpenRouterProvider::decisionModel()`.
+- The plugin exposes the models configured in settings (text, image, speech, and embedding) for the WordPress AI Client; dynamic per-request model selection is not supported through the standard AI Client registry at this time. Decision models are accessed directly via `OpenRouterProvider::decisionModel()`.
 
 ## System Requirements
 
