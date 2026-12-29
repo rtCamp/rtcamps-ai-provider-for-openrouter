@@ -320,6 +320,14 @@ class OpenRouterSettings {
 				<span id="openrouter-model-tooltip-desc" role="tooltip" class="openrouter-tooltip-text"><?php esc_html_e( 'Choose a default OpenRouter model override. Leave empty to use the model requested by AI Client.', 'rtcamps-ai-provider-for-openrouter' ); ?></span>
 			</span>
 			<span id="openrouter-model-status" class="openrouter-status"></span>
+			<label class="openrouter-filter-checkbox" for="openrouter-model-tools-filter">
+				<input
+					type="checkbox"
+					id="openrouter-model-tools-filter"
+					value="1"
+				/>
+				<?php esc_html_e( 'Tools only', 'rtcamps-ai-provider-for-openrouter' ); ?>
+			</label>
 		</div>
 
 		<div id="openrouter-model-info" class="openrouter-info"></div>
@@ -621,9 +629,14 @@ class OpenRouterSettings {
 					'perMillion'   => __( '/1M', 'rtcamps-ai-provider-for-openrouter' ),
 					'free'         => __( 'Free', 'rtcamps-ai-provider-for-openrouter' ),
 					'na'           => __( 'N/A', 'rtcamps-ai-provider-for-openrouter' ),
-					'selectVoice'  => __( 'Select a voice…', 'rtcamps-ai-provider-for-openrouter' ),
-					'defaultVoice' => __( 'Model Default', 'rtcamps-ai-provider-for-openrouter' ),
-					'noVoices'     => __( 'No preset voices declared', 'rtcamps-ai-provider-for-openrouter' ),
+					'selectVoice'       => __( 'Select a voice…', 'rtcamps-ai-provider-for-openrouter' ),
+					'defaultVoice'      => __( 'Model Default', 'rtcamps-ai-provider-for-openrouter' ),
+					'noVoices'          => __( 'No preset voices declared', 'rtcamps-ai-provider-for-openrouter' ),
+					'toolsSupported'    => __( 'Tools', 'rtcamps-ai-provider-for-openrouter' ),
+					'toolsNotSupported' => __( 'No tools', 'rtcamps-ai-provider-for-openrouter' ),
+					'toolsLabel'        => __( 'Tool calling:', 'rtcamps-ai-provider-for-openrouter' ),
+					'supported'         => __( 'Supported', 'rtcamps-ai-provider-for-openrouter' ),
+					'notSupported'      => __( 'Not supported', 'rtcamps-ai-provider-for-openrouter' ),
 				],
 			]
 		);
@@ -1167,7 +1180,7 @@ class OpenRouterSettings {
 	 * @since 1.2.5
 	 *
 	 * @param string $model_id  The OpenRouter model identifier.
-	 * @param string $parameter The parameter name (e.g. "top_k", "logprobs", "top_logprobs").
+	 * @param string $parameter The parameter name (e.g. "tools", "top_k", "logprobs", "top_logprobs").
 	 * @return bool True when the model's supported_parameters includes the parameter.
 	 */
 	public static function model_supports_parameter( string $model_id, string $parameter ): bool {
@@ -1195,6 +1208,18 @@ class OpenRouterSettings {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Checks whether a text model advertises tool-calling support in OpenRouter metadata.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string $model_id The OpenRouter model identifier.
+	 * @return bool True when the model's supported_parameters includes "tools".
+	 */
+	public static function model_supports_tools( string $model_id ): bool {
+		return self::model_supports_parameter( $model_id, 'tools' );
 	}
 
 	/**
