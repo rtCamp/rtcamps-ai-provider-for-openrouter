@@ -84,10 +84,32 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	 * Creates metadata for the selected text model.
 	 *
 	 * @since 1.0.0
+	 * @since 1.2.5 Only advertises functionDeclarations() when the model supports tools.
 	 *
 	 * @param string $model_id The model identifier.
 	 */
 	private function createTextModelMetadata( string $model_id ): ModelMetadata {
+		$options = [
+			new SupportedOption( OptionEnum::systemInstruction() ),
+			new SupportedOption( OptionEnum::candidateCount() ),
+			new SupportedOption( OptionEnum::maxTokens() ),
+			new SupportedOption( OptionEnum::temperature() ),
+			new SupportedOption( OptionEnum::topP() ),
+			new SupportedOption( OptionEnum::stopSequences() ),
+			new SupportedOption( OptionEnum::frequencyPenalty() ),
+			new SupportedOption( OptionEnum::presencePenalty() ),
+			new SupportedOption( OptionEnum::outputMimeType(), [ 'text/plain', 'application/json' ] ),
+			new SupportedOption( OptionEnum::outputSchema() ),
+		];
+
+		if ( OpenRouterSettings::model_supports_tools( $model_id ) ) {
+			$options[] = new SupportedOption( OptionEnum::functionDeclarations() );
+		}
+
+		$options[] = new SupportedOption( OptionEnum::customOptions() );
+		$options[] = new SupportedOption( OptionEnum::outputModalities(), [ [ ModalityEnum::text() ] ] );
+		$options[] = new SupportedOption( OptionEnum::inputModalities(), [ [ ModalityEnum::text() ], [ ModalityEnum::text(), ModalityEnum::image() ] ] );
+
 		return new ModelMetadata(
 			$model_id,
 			$model_id,
@@ -95,22 +117,7 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 				CapabilityEnum::textGeneration(),
 				CapabilityEnum::chatHistory(),
 			],
-			[
-				new SupportedOption( OptionEnum::systemInstruction() ),
-				new SupportedOption( OptionEnum::candidateCount() ),
-				new SupportedOption( OptionEnum::maxTokens() ),
-				new SupportedOption( OptionEnum::temperature() ),
-				new SupportedOption( OptionEnum::topP() ),
-				new SupportedOption( OptionEnum::stopSequences() ),
-				new SupportedOption( OptionEnum::frequencyPenalty() ),
-				new SupportedOption( OptionEnum::presencePenalty() ),
-				new SupportedOption( OptionEnum::outputMimeType(), [ 'text/plain', 'application/json' ] ),
-				new SupportedOption( OptionEnum::outputSchema() ),
-				new SupportedOption( OptionEnum::functionDeclarations() ),
-				new SupportedOption( OptionEnum::customOptions() ),
-				new SupportedOption( OptionEnum::outputModalities(), [ [ ModalityEnum::text() ] ] ),
-				new SupportedOption( OptionEnum::inputModalities(), [ [ ModalityEnum::text() ], [ ModalityEnum::text(), ModalityEnum::image() ] ] ),
-			]
+			$options
 		);
 	}
 
