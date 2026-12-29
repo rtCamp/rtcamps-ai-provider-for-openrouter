@@ -44,7 +44,7 @@ use WordPress\AiClient\Results\Enums\FinishReasonEnum;
 /**
  * @phpstan-type ImageGenerationParams array{
  *     model: string,
- *     messages: list<array{role: string, content: string}>,
+ *     messages: list<array{role: string, content: string|list<array<string, mixed>>}>,
  *     modalities: list<string>,
  *     n?: int,
  *     image_config?: array<string, mixed>,
@@ -125,7 +125,7 @@ class OpenRouterImageGenerationModel extends AbstractApiBasedModel implements Im
 			'messages'   => [
 				[
 					'role'    => 'user',
-					'content' => $this->extractPromptText( $prompt ),
+					'content' => $this->preparePromptContent( $prompt ),
 				],
 			],
 			'modalities' => [ 'image' ],
@@ -376,13 +376,18 @@ class OpenRouterImageGenerationModel extends AbstractApiBasedModel implements Im
 	}
 
 	/**
-	 * Extracts prompt text from a single user message.
+	 * Builds the OpenRouter user message content from a single user message.
+	 *
+	 * Returns a plain string for text-only prompts and a multimodal content
+	 * array when one or more reference image parts are included.
 	 *
 	 * @since 1.0.0
+	 * @since 1.2.5 Supports reference image parts for image-to-image generation.
 	 *
 	 * @param list<Message> $messages Prompt messages.
+	 * @return string|list<array<string, mixed>>
 	 */
-	private function extractPromptText( array $messages ): string {
+	private function preparePromptContent( array $messages ) {
 		if ( 1 !== count( $messages ) ) {
 			throw new InvalidArgumentException( 'Image generation requires exactly one user message as the prompt.' );
 		}
@@ -392,13 +397,52 @@ class OpenRouterImageGenerationModel extends AbstractApiBasedModel implements Im
 			throw new InvalidArgumentException( 'Image generation requires a user-role message as the prompt.' );
 		}
 
+		$has_text   = false;
+		$has_images = false;
+		$first_text = '';
+		$parts      = [];
+
 		foreach ( $message->getParts() as $part ) {
 			$text = $part->getText();
 			if ( null !== $text ) {
-				return $text;
+				if ( ! $has_text ) {
+					$first_text = $text;
+					$has_text   = true;
+				}
+				$parts[] = [
+					'type' => 'text',
+					'text' => $text,
+				];
+				continue;
 			}
+
+			$file = $part->getFile();
+			if ( null === $file || ! $file->isImage() ) {
+				continue;
+			}
+
+			$image_url = $file->isRemote() ? $file->getUrl() : $file->getDataUri();
+			if ( ! is_string( $image_url ) || '' === $image_url ) {
+				continue;
+			}
+
+			$has_images = true;
+			$parts[]    = [
+				'type'      => 'image_url',
+				'image_url' => [
+					'url' => $image_url,
+				],
+			];
 		}
 
-		throw new InvalidArgumentException( 'Image generation requires a text part in the prompt message.' );
+		if ( ! $has_text ) {
+			throw new InvalidArgumentException( 'Image generation requires a text part in the prompt message.' );
+		}
+
+		if ( ! $has_images ) {
+			return $first_text;
+		}
+
+		return $parts;
 	}
 }

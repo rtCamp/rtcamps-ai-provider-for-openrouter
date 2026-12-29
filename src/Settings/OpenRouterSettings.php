@@ -797,9 +797,28 @@ class OpenRouterSettings {
 	 * @return \WP_REST_Response The REST response.
 	 */
 	public function get_image_models_endpoint(): \WP_REST_Response {
+		$models = self::fetch_image_models();
+		if ( is_wp_error( $models ) ) {
+			return new \WP_REST_Response(
+				[ 'message' => $models->get_error_message() ],
+				500
+			);
+		}
+
+		return new \WP_REST_Response( $models, 200 );
+	}
+
+	/**
+	 * Fetches and caches available image generation models from OpenRouter.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @return array<int, array<string, mixed>>|\WP_Error List of model entries or WP_Error on failure.
+	 */
+	public static function fetch_image_models() {
 		$cached = get_transient( self::MODELS_IMAGE_TRANSIENT );
 		if ( false !== $cached && is_array( $cached ) ) {
-			return new \WP_REST_Response( $cached, 200 );
+			return $cached;
 		}
 
 		// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- External request to OpenRouter public models endpoint.
@@ -815,12 +834,13 @@ class OpenRouterSettings {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			return new \WP_REST_Response(
-				[
+			return new \WP_Error(
+				'openrouter_image_models_error',
+				sprintf(
 					// translators: %s: Error message.
-					'message' => sprintf( __( 'Could not fetch OpenRouter image models. Error: %s', 'rtcamps-ai-provider-for-openrouter' ), $response->get_error_message() ),
-				],
-				500
+					__( 'Could not fetch OpenRouter image models. Error: %s', 'rtcamps-ai-provider-for-openrouter' ),
+					$response->get_error_message()
+				)
 			);
 		}
 
@@ -828,7 +848,10 @@ class OpenRouterSettings {
 		$data = json_decode( $body, true );
 
 		if ( ! is_array( $data ) || ! isset( $data['data'] ) || ! is_array( $data['data'] ) ) {
-			return new \WP_REST_Response( [ 'message' => __( 'Unexpected response from OpenRouter image models endpoint.', 'rtcamps-ai-provider-for-openrouter' ) ], 500 );
+			return new \WP_Error(
+				'openrouter_image_models_invalid',
+				__( 'Unexpected response from OpenRouter image models endpoint.', 'rtcamps-ai-provider-for-openrouter' )
+			);
 		}
 
 		$models = array_values(
@@ -842,7 +865,7 @@ class OpenRouterSettings {
 
 		set_transient( self::MODELS_IMAGE_TRANSIENT, $models, self::MODELS_CACHE_TTL );
 
-		return new \WP_REST_Response( $models, 200 );
+		return $models;
 	}
 
 	/**
@@ -1220,6 +1243,54 @@ class OpenRouterSettings {
 	 */
 	public static function model_supports_tools( string $model_id ): bool {
 		return self::model_supports_parameter( $model_id, 'tools' );
+	}
+
+	/**
+	 * Returns cached image generation models from transient.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @return array<int, array<string, mixed>> Cached image models or empty array.
+	 */
+	public static function get_cached_image_models(): array {
+		$cached = get_transient( self::MODELS_IMAGE_TRANSIENT );
+		return is_array( $cached ) ? $cached : [];
+	}
+
+	/**
+	 * Checks whether an image generation model accepts image inputs (image-to-image).
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string $model_id The OpenRouter image model identifier.
+	 * @return bool True when the model's architecture.input_modalities includes "image".
+	 */
+	public static function image_model_supports_image_input( string $model_id ): bool {
+		$model_id = trim( $model_id );
+		if ( '' === $model_id ) {
+			return false;
+		}
+
+		$models = self::get_cached_image_models();
+		if ( empty( $models ) ) {
+			$fetched = self::fetch_image_models();
+			if ( is_wp_error( $fetched ) ) {
+				return false;
+			}
+			$models = $fetched;
+		}
+
+		foreach ( $models as $model ) {
+			if ( isset( $model['id'] ) && $model['id'] === $model_id ) {
+				return isset( $model['architecture'] )
+					&& is_array( $model['architecture'] )
+					&& isset( $model['architecture']['input_modalities'] )
+					&& is_array( $model['architecture']['input_modalities'] )
+					&& in_array( 'image', $model['architecture']['input_modalities'], true );
+			}
+		}
+
+		return false;
 	}
 
 	/**
