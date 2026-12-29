@@ -13,6 +13,7 @@ namespace rtCamp\AIProviderForOpenRouter\Models;
 
 use rtCamp\AIProviderForOpenRouter\Provider\OpenRouterProvider;
 use rtCamp\AIProviderForOpenRouter\Settings\OpenRouterSettings;
+use WordPress\AiClient\Messages\DTO\MessagePart;
 use WordPress\AiClient\Providers\Http\DTO\Request;
 use WordPress\AiClient\Providers\Http\DTO\Response;
 use WordPress\AiClient\Providers\Http\Enums\HttpMethodEnum;
@@ -175,5 +176,71 @@ class OpenRouterTextGenerationModel extends AbstractOpenAiCompatibleTextGenerati
 			$data,
 			$this->getRequestOptions()
 		);
+	}
+
+	/**
+	 * Converts a message part into OpenRouter's chat completions content format.
+	 *
+	 * Extends the OpenAI-compatible parent implementation to support video
+	 * (video_url), document/PDF (file), and remote audio (file) inputs.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param MessagePart $part The message part to convert.
+	 * @return array<string, mixed>|null Content part payload, or null if skipped.
+	 */
+	protected function getMessagePartContentData( MessagePart $part ): ?array {
+		if ( ! $part->getType()->isFile() ) {
+			return parent::getMessagePartContentData( $part );
+		}
+
+		$file = $part->getFile();
+		if ( null === $file ) {
+			return parent::getMessagePartContentData( $part );
+		}
+
+		if ( $file->isVideo() ) {
+			$url = $file->isRemote() ? $file->getUrl() : $file->getDataUri();
+			if ( is_string( $url ) && '' !== $url ) {
+				return [
+					'type'      => 'video_url',
+					'video_url' => [
+						'url' => $url,
+					],
+				];
+			}
+		}
+
+		if ( $file->isDocument() ) {
+			$file_data = $file->isRemote() ? $file->getUrl() : $file->getDataUri();
+			if ( is_string( $file_data ) && '' !== $file_data ) {
+				$ext      = $file->getMimeTypeObject()->toExtension();
+				$filename = '' !== $ext ? 'document.' . $ext : 'document';
+				return [
+					'type' => 'file',
+					'file' => [
+						'filename'  => $filename,
+						'file_data' => $file_data,
+					],
+				];
+			}
+		}
+
+		if ( $file->isRemote() && $file->isAudio() ) {
+			$url = $file->getUrl();
+			if ( is_string( $url ) && '' !== $url ) {
+				$ext      = $file->getMimeTypeObject()->toExtension();
+				$filename = '' !== $ext ? 'audio.' . $ext : 'audio';
+				return [
+					'type' => 'file',
+					'file' => [
+						'filename'  => $filename,
+						'file_data' => $url,
+					],
+				];
+			}
+		}
+
+		return parent::getMessagePartContentData( $part );
 	}
 }
