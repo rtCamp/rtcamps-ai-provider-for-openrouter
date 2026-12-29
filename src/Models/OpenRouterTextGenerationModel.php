@@ -47,6 +47,37 @@ class OpenRouterTextGenerationModel extends AbstractOpenAiCompatibleTextGenerati
 	protected function prepareGenerateTextParams( array $prompt ): array {
 		$params = parent::prepareGenerateTextParams( $prompt );
 
+		$config = $this->getConfig();
+
+		$top_k = $config->getTopK();
+		if ( null !== $top_k ) {
+			$params['top_k'] = $top_k;
+		}
+
+		$web_search = $config->getWebSearch();
+		if ( null !== $web_search ) {
+			$plugin     = [ 'id' => 'web' ];
+			$parameters = [];
+
+			$allowed_domains = $web_search->getAllowedDomains();
+			if ( ! empty( $allowed_domains ) ) {
+				$parameters['include_domains'] = array_values( $allowed_domains );
+			}
+
+			$disallowed_domains = $web_search->getDisallowedDomains();
+			if ( ! empty( $disallowed_domains ) ) {
+				$parameters['exclude_domains'] = array_values( $disallowed_domains );
+			}
+
+			if ( ! empty( $parameters ) ) {
+				$plugin['parameters'] = $parameters;
+			}
+
+			$plugins           = isset( $params['plugins'] ) && is_array( $params['plugins'] ) ? $params['plugins'] : [];
+			$plugins[]         = $plugin;
+			$params['plugins'] = $plugins;
+		}
+
 		$selected_model = OpenRouterSettings::get_selected_model();
 		if ( '' !== $selected_model ) {
 			$params['model'] = $selected_model;
