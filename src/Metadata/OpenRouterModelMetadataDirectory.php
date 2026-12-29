@@ -84,7 +84,7 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	 * Creates metadata for the selected text model.
 	 *
 	 * @since 1.0.0
-	 * @since 1.2.5 Only advertises functionDeclarations() when tools is supported; adds webSearch and conditionally advertises topK, logprobs, and topLogprobs.
+	 * @since 1.2.5 Only advertises functionDeclarations() when tools is supported; adds webSearch, conditionally advertises topK/logprobs/topLogprobs, and detects inputModalities per model.
 	 *
 	 * @param string $model_id The model identifier.
 	 */
@@ -109,7 +109,7 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 		$options[] = new SupportedOption( OptionEnum::webSearch() );
 		$options[] = new SupportedOption( OptionEnum::customOptions() );
 		$options[] = new SupportedOption( OptionEnum::outputModalities(), [ [ ModalityEnum::text() ] ] );
-		$options[] = new SupportedOption( OptionEnum::inputModalities(), [ [ ModalityEnum::text() ], [ ModalityEnum::text(), ModalityEnum::image() ] ] );
+		$options[] = new SupportedOption( OptionEnum::inputModalities(), $this->buildTextInputModalities( $model_id ) );
 
 		if ( OpenRouterSettings::model_supports_parameter( $model_id, 'top_k' ) ) {
 			$options[] = new SupportedOption( OptionEnum::topK() );
@@ -132,6 +132,51 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 			],
 			$options
 		);
+	}
+
+	/**
+	 * Builds supported input modality combinations for a text model.
+	 *
+	 * Intersects OpenRouter's architecture.input_modalities with the modalities
+	 * supported by this plugin. Falls back to [text] and [text, image] when the
+	 * model is missing from the catalog or metadata cannot be fetched.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string $model_id The model identifier.
+	 * @return list<list<ModalityEnum>>
+	 */
+	private function buildTextInputModalities( string $model_id ): array {
+		$reported = OpenRouterSettings::get_text_model_input_modalities( $model_id );
+		if ( null === $reported ) {
+			return [
+				[ ModalityEnum::text() ],
+				[ ModalityEnum::text(), ModalityEnum::image() ],
+			];
+		}
+
+		$supported_map = [
+			'image' => ModalityEnum::image(),
+			'audio' => ModalityEnum::audio(),
+			'file'  => ModalityEnum::document(),
+			'video' => ModalityEnum::video(),
+		];
+
+		$combinations = [ [ ModalityEnum::text() ] ];
+		$extras       = [];
+
+		foreach ( $supported_map as $openrouter_key => $modality ) {
+			if ( in_array( $openrouter_key, $reported, true ) ) {
+				$combinations[] = [ ModalityEnum::text(), $modality ];
+				$extras[]       = $modality;
+			}
+		}
+
+		if ( count( $extras ) > 1 ) {
+			$combinations[] = array_merge( [ ModalityEnum::text() ], $extras );
+		}
+
+		return $combinations;
 	}
 
 	/**

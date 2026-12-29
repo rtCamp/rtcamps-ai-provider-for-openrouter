@@ -1198,6 +1198,61 @@ class OpenRouterSettings {
 	}
 
 	/**
+	 * Returns a text model's supported input modalities from OpenRouter metadata.
+	 *
+	 * Returns null when the model is not present in the catalog or metadata cannot
+	 * be fetched, allowing callers to apply a safe fallback.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string $model_id The OpenRouter model identifier.
+	 * @return list<string>|null Input modality strings (e.g. "text", "image", "audio", "file", "video"), or null on cache miss.
+	 */
+	public static function get_text_model_input_modalities( string $model_id ): ?array {
+		$model_id = trim( $model_id );
+		if ( '' === $model_id ) {
+			return null;
+		}
+
+		$models = self::get_cached_text_models();
+		if ( empty( $models ) ) {
+			$fetched = self::fetch_text_models();
+			if ( is_wp_error( $fetched ) ) {
+				return null;
+			}
+			$models = $fetched;
+		}
+
+		foreach ( $models as $model ) {
+			if ( isset( $model['id'] ) && $model['id'] === $model_id ) {
+				if (
+					isset( $model['architecture'] )
+					&& is_array( $model['architecture'] )
+					&& isset( $model['architecture']['input_modalities'] )
+					&& is_array( $model['architecture']['input_modalities'] )
+				) {
+					return array_values(
+						array_filter(
+							array_map(
+								static function ( $modality ): string {
+									return strtolower( trim( (string) $modality ) );
+								},
+								$model['architecture']['input_modalities']
+							),
+							static function ( string $modality ): bool {
+								return '' !== $modality;
+							}
+						)
+					);
+				}
+				return null;
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * Checks whether a text model advertises a given parameter in OpenRouter metadata.
 	 *
 	 * @since 1.2.5

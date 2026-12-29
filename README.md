@@ -164,6 +164,9 @@ You can use OpenRouter for any WordPress AI Client feature that supports text ge
 #### Tool Calling (Function Declarations)
 The plugin checks each model's `supported_parameters` from OpenRouter's `/models` response and only advertises `OptionEnum::functionDeclarations()` when `tools` is listed. In **Settings > OpenRouter Settings**, models with tool support show a **Tools** badge in the dropdown, the selected model displays whether tool calling is supported, and the **Tools only** checkbox filters the Default Model list.
 
+#### Input Modalities
+The plugin detects each selected text model's supported input modalities (`text`, `image`, `audio`, `document`/`file`, and `video`) from OpenRouter's `/models` response and intersects them with what the plugin supports. If a model isn't found in the cache, it safely falls back to `text` and `image`.
+
 ![Screenshot-3](./wp-assets/screenshot-3.png)
 
 ### Image Generation
