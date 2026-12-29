@@ -15,7 +15,7 @@
 		"url": "https://github.com/rtcamp/rtcamps-ai-provider-for-openrouter.git"
 	},
 	"engines": {
-		"node": ">=22.0.0",
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0",
 		"npm": ">=10.0.0"
 	},
 	"dependencies": {
@@ -57,8 +57,6 @@
 		},
 		"smol-toml": "^1.9.0",
 		"katex": "^0.18.2",
-		"js-yaml": "^5.4.1",
-		"css-what": "^8.1.0",
-		"domutils": "^4.1.2"
+		"js-yaml": "^5.4.1"
 	}
 }
