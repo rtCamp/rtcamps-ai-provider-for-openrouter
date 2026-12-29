@@ -2,7 +2,7 @@
 
 **Contributors:** [rtCamp](https://profiles.wordpress.org/rtcamp/), [milindmore22](https://profiles.wordpress.org/milindmore22), [vishal4669](https://profiles.wordpress.org/vishal4669/), [aishwarryapande](https://profiles.wordpress.org/aishwarryapande/), [aviralmittal89](https://profiles.wordpress.org/aviralmittal89/)
 
-**Tags:** WordPress, AI, OpenRouter, Text Generation, Image Generation, Text to Speech, TTS, Decision Making, Decision Models, AI Models, ChatGPT, Claude, Gemini
+**Tags:** WordPress, AI, OpenRouter, Connector, Text Generation, Image Generation, Text to Speech, TTS, Decision Making, Decision Models, AI Models, ChatGPT, Claude, Gemini
 
 This plugin is licensed under the GPL v2 or later.
 
