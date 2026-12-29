@@ -185,6 +185,8 @@ Image generation is routed through OpenRouter chat completions with the image mo
 
 `image_config.aspect_ratio` is sent only when the request asks for an aspect ratio or orientation. Supported ratios are `1:1`, `3:2`, `2:3`, `4:3`, `3:4`, `4:5`, `5:4`, `16:9` and `9:16`; orientation maps to `1:1` (square), `3:2` (landscape) or `2:3` (portrait). Models that don't support `image_config` ignore it and return their default shape.
 
+Reference images (image-to-image) are also supported: when a prompt includes an image part (remote URL or inline base64 data URI), it is sent using OpenRouter's multimodal `image_url` message format. Text-only prompts continue to send a plain string message. Image input modality is advertised when the selected model's `architecture.input_modalities` includes `image` in OpenRouter's `/models` response.
+
 #### Supported WordPress AI Capabilities
 Use OpenRouter for any AI Client feature that supports image generation, such as:
 - Featured image generation

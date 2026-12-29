@@ -118,10 +118,16 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	 * Creates metadata for the selected image model.
 	 *
 	 * @since 1.0.0
+	 * @since 1.2.5 Adds image input modality when the model supports image-to-image.
 	 *
 	 * @param string $model_id The model identifier.
 	 */
 	private function createImageModelMetadata( string $model_id ): ModelMetadata {
+		$input_modalities = array( array( ModalityEnum::text() ) );
+		if ( OpenRouterSettings::image_model_supports_image_input( $model_id ) ) {
+			$input_modalities[] = array( ModalityEnum::text(), ModalityEnum::image() );
+		}
+
 		return new ModelMetadata(
 			$model_id,
 			$model_id,
@@ -129,7 +135,7 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 				CapabilityEnum::imageGeneration(),
 			],
 			[
-				new SupportedOption( OptionEnum::inputModalities(), array( array( ModalityEnum::text() ) ) ),
+				new SupportedOption( OptionEnum::inputModalities(), $input_modalities ),
 				new SupportedOption( OptionEnum::outputModalities(), array( array( ModalityEnum::image() ) ) ),
 				new SupportedOption( OptionEnum::candidateCount() ),
 				new SupportedOption( OptionEnum::outputMimeType(), array( 'image/png', 'image/jpeg', 'image/webp' ) ),
