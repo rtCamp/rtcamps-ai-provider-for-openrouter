@@ -161,6 +161,9 @@ You can use OpenRouter for any WordPress AI Client feature that supports text ge
 - Excerpt generation
 - Content Summarization
 
+#### Tool Calling (Function Declarations)
+The plugin checks each model's `supported_parameters` from OpenRouter's `/models` response and only advertises `OptionEnum::functionDeclarations()` when `tools` is listed. In **Settings > OpenRouter Settings**, models with tool support show a **Tools** badge in the dropdown, the selected model displays whether tool calling is supported, and the **Tools only** checkbox filters the Default Model list.
+
 ![Screenshot-3](./wp-assets/screenshot-3.png)
 
 ### Image Generation

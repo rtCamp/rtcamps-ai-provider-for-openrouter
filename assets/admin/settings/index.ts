@@ -26,6 +26,11 @@ interface OpenRouterSettingsI18n {
 	selectVoice?: string;
 	defaultVoice?: string;
 	noVoices?: string;
+	toolsSupported?: string;
+	toolsNotSupported?: string;
+	toolsLabel?: string;
+	supported?: string;
+	notSupported?: string;
 }
 
 interface OpenRouterSettingsGlobal {
@@ -58,6 +63,20 @@ interface OpenRouterModel {
 	pricing?: Pricing;
 	context_length?: number;
 	supported_voices?: string[] | null;
+	supported_parameters?: string[] | null;
+}
+
+/**
+ * Checks whether an OpenRouter model advertises tool-calling support.
+ *
+ * @param model OpenRouter model metadata.
+ * @return True if supported_parameters includes "tools".
+ */
+function supportsTools( model: OpenRouterModel ): boolean {
+	return (
+		Array.isArray( model.supported_parameters ) &&
+		model.supported_parameters.includes( 'tools' )
+	);
 }
 
 ( function () {
@@ -290,6 +309,7 @@ interface OpenRouterModel {
 	 * @param infoEl      Block underneath the input displaying selection details.
 	 * @param queryText   Search query term to highlight.
 	 * @param onSelect    Optional callback fired on selection.
+	 * @param showTools   Whether to show tool-calling badges in dropdown items.
 	 */
 	function renderDropdown(
 		matches: OpenRouterModel[],
@@ -298,7 +318,8 @@ interface OpenRouterModel {
 		hiddenInput: HTMLInputElement,
 		infoEl: HTMLElement,
 		queryText: string = '',
-		onSelect?: ( selectedModel: OpenRouterModel ) => void
+		onSelect?: ( selectedModel: OpenRouterModel ) => void,
+		showTools: boolean = false
 	): void {
 		dropdown.innerHTML = '';
 
@@ -327,6 +348,22 @@ interface OpenRouterModel {
 				model.name && model.name !== modelId ? model.name : '';
 
 			const provider = getProviderInfo( modelId );
+			const hasToolSupport =
+				showTools && Array.isArray( model.supported_parameters )
+					? supportsTools( model )
+					: null;
+			const toolsBadge =
+				hasToolSupport === true
+					? '<span class="openrouter-tools-badge">' +
+						escapeHtml(
+							i18n.toolsSupported ||
+								__(
+									'Tools',
+									'rtcamps-ai-provider-for-openrouter'
+								)
+						) +
+						'</span>'
+					: '';
 
 			const item = document.createElement( 'div' );
 			item.setAttribute( 'role', 'option' );
@@ -336,10 +373,13 @@ interface OpenRouterModel {
 				'<strong class="openrouter-dropdown-item-id">' +
 				highlightText( modelId, queryText ) +
 				'</strong>' +
+				'<span class="openrouter-dropdown-item-badges">' +
+				toolsBadge +
 				'<span class="openrouter-provider-tag ' +
 				provider.class +
 				'">' +
 				escapeHtml( provider.label ) +
+				'</span>' +
 				'</span>' +
 				'</div>' +
 				( nameDisplay
@@ -382,7 +422,8 @@ interface OpenRouterModel {
 					hiddenInput,
 					dropdown,
 					infoEl,
-					onSelect
+					onSelect,
+					showTools
 				);
 			} );
 
@@ -402,6 +443,7 @@ interface OpenRouterModel {
 	 * @param dropdown    Autocomplete dropdown container.
 	 * @param infoEl      Information badge container.
 	 * @param onSelect    Optional callback fired on selection.
+	 * @param showTools   Whether to show tool-calling support in model info.
 	 */
 	function selectModel(
 		model: OpenRouterModel,
@@ -409,13 +451,14 @@ interface OpenRouterModel {
 		hiddenInput: HTMLInputElement,
 		dropdown: HTMLElement,
 		infoEl: HTMLElement,
-		onSelect?: ( selectedModel: OpenRouterModel ) => void
+		onSelect?: ( selectedModel: OpenRouterModel ) => void,
+		showTools: boolean = false
 	): void {
 		const modelId = typeof model.id === 'string' ? model.id : '';
 		searchInput.value = modelId;
 		hiddenInput.value = modelId;
 		dropdown.style.display = 'none';
-		renderModelInfo( model, infoEl );
+		renderModelInfo( model, infoEl, showTools );
 		if ( onSelect ) {
 			onSelect( model );
 		}
@@ -445,12 +488,14 @@ interface OpenRouterModel {
 	/**
 	 * Renders detailed pricing badges and context limits below the selected input field.
 	 *
-	 * @param model  Active model object details, or null to clear display.
-	 * @param infoEl The information target container.
+	 * @param model     Active model object details, or null to clear display.
+	 * @param infoEl    The information target container.
+	 * @param showTools Whether to show tool-calling support badge.
 	 */
 	function renderModelInfo(
 		model: OpenRouterModel | null,
-		infoEl: HTMLElement
+		infoEl: HTMLElement,
+		showTools: boolean = false
 	): void {
 		if ( ! model ) {
 			infoEl.innerHTML = '';
@@ -502,6 +547,36 @@ interface OpenRouterModel {
 					'</strong></span>';
 			} );
 
+			if ( showTools && Array.isArray( model.supported_parameters ) ) {
+				const isToolsSupported = supportsTools( model );
+				const toolsClass = isToolsSupported
+					? 'openrouter-info-badge openrouter-info-badge-tools'
+					: 'openrouter-info-badge openrouter-info-badge-no-tools';
+				const toolsValue = isToolsSupported
+					? i18n.supported ||
+						__( 'Supported', 'rtcamps-ai-provider-for-openrouter' )
+					: i18n.notSupported ||
+						__(
+							'Not supported',
+							'rtcamps-ai-provider-for-openrouter'
+						);
+
+				pricingHtml +=
+					'<span class="' +
+					toolsClass +
+					'">' +
+					escapeHtml(
+						i18n.toolsLabel ||
+							__(
+								'Tool calling:',
+								'rtcamps-ai-provider-for-openrouter'
+							)
+					) +
+					' <strong>' +
+					escapeHtml( toolsValue ) +
+					'</strong></span>';
+			}
+
 			if ( ctxText ) {
 				pricingHtml +=
 					'<span class="openrouter-info-ctx">' +
@@ -543,16 +618,21 @@ interface OpenRouterModel {
 	 * @param searchInput Autocomplete input.
 	 * @param hiddenInput Hidden value storage input.
 	 * @param infoEl      Information badge container.
+	 * @param toolsOnly   Whether to filter to models supporting tool calling.
 	 */
 	function filterModels(
 		query: string,
 		dropdown: HTMLElement,
 		searchInput: HTMLInputElement,
 		hiddenInput: HTMLInputElement,
-		infoEl: HTMLElement
+		infoEl: HTMLElement,
+		toolsOnly: boolean = false
 	): void {
 		const matches = allModels
 			.filter( function ( model ) {
+				if ( toolsOnly && ! supportsTools( model ) ) {
+					return false;
+				}
 				const id =
 					typeof model.id === 'string' ? model.id.toLowerCase() : '';
 				const name =
@@ -571,7 +651,9 @@ interface OpenRouterModel {
 			searchInput,
 			hiddenInput,
 			infoEl,
-			query
+			query,
+			undefined,
+			true
 		);
 	}
 
@@ -693,7 +775,7 @@ interface OpenRouterModel {
 					const found = allModels.find(
 						( model ) => model.id === savedModel
 					) || { id: savedModel };
-					renderModelInfo( found, infoEl );
+					renderModelInfo( found, infoEl, true );
 				}
 			} )
 			.catch( function ( error: unknown ) {
@@ -1474,6 +1556,48 @@ interface OpenRouterModel {
 		}
 
 		// Text Model inputs and events
+		const toolsFilterCheckbox = document.getElementById(
+			'openrouter-model-tools-filter'
+		) as HTMLInputElement | null;
+
+		const isToolsOnly = (): boolean =>
+			Boolean( toolsFilterCheckbox?.checked );
+
+		if ( toolsFilterCheckbox ) {
+			toolsFilterCheckbox.addEventListener( 'change', function () {
+				if ( ! isLoaded ) {
+					return;
+				}
+
+				const query = searchInput.value.trim().toLowerCase();
+				const totalMatching = isToolsOnly()
+					? allModels.filter( supportsTools ).length
+					: allModels.length;
+				statusEl.textContent =
+					totalMatching +
+					' ' +
+					( i18n.modelsCount ||
+						__(
+							'models available.',
+							'rtcamps-ai-provider-for-openrouter'
+						) );
+
+				if (
+					searchInput.ownerDocument.activeElement === searchInput ||
+					query.length >= 3
+				) {
+					filterModels(
+						query,
+						dropdown,
+						searchInput,
+						hiddenInput,
+						infoEl,
+						isToolsOnly()
+					);
+				}
+			} );
+		}
+
 		searchInput.addEventListener( 'input', function () {
 			hiddenInput.value = this.value.trim();
 
@@ -1483,12 +1607,19 @@ interface OpenRouterModel {
 
 			const query = this.value.trim().toLowerCase();
 
-			if ( query.length < 3 ) {
+			if ( query.length < 3 && ! isToolsOnly() ) {
 				dropdown.style.display = 'none';
 				return;
 			}
 
-			filterModels( query, dropdown, searchInput, hiddenInput, infoEl );
+			filterModels(
+				query,
+				dropdown,
+				searchInput,
+				hiddenInput,
+				infoEl,
+				isToolsOnly()
+			);
 		} );
 
 		searchInput.addEventListener( 'blur', function () {
@@ -1504,7 +1635,14 @@ interface OpenRouterModel {
 			}
 
 			const query = this.value.trim().toLowerCase();
-			filterModels( query, dropdown, searchInput, hiddenInput, infoEl );
+			filterModels(
+				query,
+				dropdown,
+				searchInput,
+				hiddenInput,
+				infoEl,
+				isToolsOnly()
+			);
 		} );
 
 		searchInput.addEventListener( 'keydown', function ( e ) {

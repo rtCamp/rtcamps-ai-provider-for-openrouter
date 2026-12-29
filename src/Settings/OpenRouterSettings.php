@@ -320,6 +320,14 @@ class OpenRouterSettings {
 				<span id="openrouter-model-tooltip-desc" role="tooltip" class="openrouter-tooltip-text"><?php esc_html_e( 'Choose a default OpenRouter model override. Leave empty to use the model requested by AI Client.', 'rtcamps-ai-provider-for-openrouter' ); ?></span>
 			</span>
 			<span id="openrouter-model-status" class="openrouter-status"></span>
+			<label class="openrouter-filter-checkbox" for="openrouter-model-tools-filter">
+				<input
+					type="checkbox"
+					id="openrouter-model-tools-filter"
+					value="1"
+				/>
+				<?php esc_html_e( 'Tools only', 'rtcamps-ai-provider-for-openrouter' ); ?>
+			</label>
 		</div>
 
 		<div id="openrouter-model-info" class="openrouter-info"></div>
@@ -621,9 +629,14 @@ class OpenRouterSettings {
 					'perMillion'   => __( '/1M', 'rtcamps-ai-provider-for-openrouter' ),
 					'free'         => __( 'Free', 'rtcamps-ai-provider-for-openrouter' ),
 					'na'           => __( 'N/A', 'rtcamps-ai-provider-for-openrouter' ),
-					'selectVoice'  => __( 'Select a voice…', 'rtcamps-ai-provider-for-openrouter' ),
-					'defaultVoice' => __( 'Model Default', 'rtcamps-ai-provider-for-openrouter' ),
-					'noVoices'     => __( 'No preset voices declared', 'rtcamps-ai-provider-for-openrouter' ),
+					'selectVoice'       => __( 'Select a voice…', 'rtcamps-ai-provider-for-openrouter' ),
+					'defaultVoice'      => __( 'Model Default', 'rtcamps-ai-provider-for-openrouter' ),
+					'noVoices'          => __( 'No preset voices declared', 'rtcamps-ai-provider-for-openrouter' ),
+					'toolsSupported'    => __( 'Tools', 'rtcamps-ai-provider-for-openrouter' ),
+					'toolsNotSupported' => __( 'No tools', 'rtcamps-ai-provider-for-openrouter' ),
+					'toolsLabel'        => __( 'Tool calling:', 'rtcamps-ai-provider-for-openrouter' ),
+					'supported'         => __( 'Supported', 'rtcamps-ai-provider-for-openrouter' ),
+					'notSupported'      => __( 'Not supported', 'rtcamps-ai-provider-for-openrouter' ),
 				],
 			]
 		);
@@ -705,9 +718,28 @@ class OpenRouterSettings {
 	 * @return \WP_REST_Response The REST response.
 	 */
 	public function get_models_endpoint(): \WP_REST_Response {
+		$models = self::fetch_text_models();
+		if ( is_wp_error( $models ) ) {
+			return new \WP_REST_Response(
+				[ 'message' => $models->get_error_message() ],
+				500
+			);
+		}
+
+		return new \WP_REST_Response( $models, 200 );
+	}
+
+	/**
+	 * Fetches and caches available text models from OpenRouter.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @return array<int, array<string, mixed>>|\WP_Error List of model entries or WP_Error on failure.
+	 */
+	public static function fetch_text_models() {
 		$cached = get_transient( self::MODELS_TRANSIENT );
 		if ( false !== $cached && is_array( $cached ) ) {
-			return new \WP_REST_Response( $cached, 200 );
+			return $cached;
 		}
 
 		// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- External request to OpenRouter public models endpoint.
@@ -723,12 +755,13 @@ class OpenRouterSettings {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			return new \WP_REST_Response(
-				[
+			return new \WP_Error(
+				'openrouter_models_error',
+				sprintf(
 					// translators: %s: Error message.
-					'message' => sprintf( __( 'Could not fetch OpenRouter models. Error: %s', 'rtcamps-ai-provider-for-openrouter' ), $response->get_error_message() ),
-				],
-				500
+					__( 'Could not fetch OpenRouter models. Error: %s', 'rtcamps-ai-provider-for-openrouter' ),
+					$response->get_error_message()
+				)
 			);
 		}
 
@@ -736,7 +769,10 @@ class OpenRouterSettings {
 		$data = json_decode( $body, true );
 
 		if ( ! is_array( $data ) || ! isset( $data['data'] ) || ! is_array( $data['data'] ) ) {
-			return new \WP_REST_Response( [ 'message' => __( 'Unexpected response from OpenRouter models endpoint.', 'rtcamps-ai-provider-for-openrouter' ) ], 500 );
+			return new \WP_Error(
+				'openrouter_models_invalid',
+				__( 'Unexpected response from OpenRouter models endpoint.', 'rtcamps-ai-provider-for-openrouter' )
+			);
 		}
 
 		$models = array_values(
@@ -750,7 +786,7 @@ class OpenRouterSettings {
 
 		set_transient( self::MODELS_TRANSIENT, $models, self::MODELS_CACHE_TTL );
 
-		return new \WP_REST_Response( $models, 200 );
+		return $models;
 	}
 
 	/**
@@ -1147,6 +1183,66 @@ class OpenRouterSettings {
 		$settings        = self::get_settings();
 		$embedding_model = ! empty( $settings[ self::KEY_EMBEDDING_MODEL ] ) ? (string) $settings[ self::KEY_EMBEDDING_MODEL ] : '';
 		return trim( $embedding_model );
+	}
+
+	/**
+	 * Returns cached text models from transient.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @return array<int, array<string, mixed>> Cached text models or empty array.
+	 */
+	public static function get_cached_text_models(): array {
+		$cached = get_transient( self::MODELS_TRANSIENT );
+		return is_array( $cached ) ? $cached : [];
+	}
+
+	/**
+	 * Checks whether a text model advertises a given parameter in OpenRouter metadata.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string $model_id  The OpenRouter model identifier.
+	 * @param string $parameter The parameter name (e.g. "tools", "top_k", "logprobs", "top_logprobs").
+	 * @return bool True when the model's supported_parameters includes the parameter.
+	 */
+	public static function model_supports_parameter( string $model_id, string $parameter ): bool {
+		$model_id  = trim( $model_id );
+		$parameter = trim( $parameter );
+		if ( '' === $model_id || '' === $parameter ) {
+			return false;
+		}
+
+		$models = self::get_cached_text_models();
+		if ( empty( $models ) ) {
+			$fetched = self::fetch_text_models();
+			if ( is_wp_error( $fetched ) ) {
+				return false;
+			}
+			$models = $fetched;
+		}
+
+		foreach ( $models as $model ) {
+			if ( isset( $model['id'] ) && $model['id'] === $model_id ) {
+				return isset( $model['supported_parameters'] )
+					&& is_array( $model['supported_parameters'] )
+					&& in_array( $parameter, $model['supported_parameters'], true );
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Checks whether a text model advertises tool-calling support in OpenRouter metadata.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string $model_id The OpenRouter model identifier.
+	 * @return bool True when the model's supported_parameters includes "tools".
+	 */
+	public static function model_supports_tools( string $model_id ): bool {
+		return self::model_supports_parameter( $model_id, 'tools' );
 	}
 
 	/**
