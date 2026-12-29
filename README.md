@@ -92,7 +92,7 @@ For more information, please review the [OpenRouter Terms of Service](https://op
 - **WordPress:** 7.0 or higher
 - **Requires at least:** 7.0
 - **Tested up to:** 7.1
-- **Stable tag:** 1.2.0
+- **Stable tag:** 1.2.5
 - **PHP:** 7.4 or higher
 - **Requires PHP:** 7.4
 - **Required Plugin:** [WordPress AI Client](https://wordpress.org/plugins/ai/) (`ai`) must be active
@@ -137,7 +137,8 @@ Navigate to **Settings > OpenRouter Settings** in your WordPress admin to config
 4. Select your **Default Text to Speech (TTS) Model** for speech generation tasks.
 5. Select your preferred **Voice** (dynamically populated based on the chosen TTS model's supported voices).
 6. Select your **Decision Model** for structured question answering tasks.
-7. Save your settings.
+7. Select your **Embedding Model** for vector generation and semantic search.
+8. Save your settings.
 
 ![Screenshot-2](./wp-assets/screenshot-2.png)
 
@@ -378,6 +379,7 @@ Yes. Configure your choices in **Settings > OpenRouter Settings**:
 - **Image Generation Model** for image generation
 - **Default Text to Speech (TTS) Model** and **Voice** for speech synthesis
 - **Decision Model** for decision answering tasks
+- **Embedding Model** for vector generation and semantic search
 
 ### What are OpenRouter Decision Models and how do I use them?
 
