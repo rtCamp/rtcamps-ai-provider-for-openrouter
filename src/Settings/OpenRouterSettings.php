@@ -1175,16 +1175,18 @@ class OpenRouterSettings {
 	}
 
 	/**
-	 * Checks whether a text model advertises tool-calling support in OpenRouter metadata.
+	 * Checks whether a text model advertises a given parameter in OpenRouter metadata.
 	 *
 	 * @since 1.2.5
 	 *
-	 * @param string $model_id The OpenRouter model identifier.
-	 * @return bool True when the model's supported_parameters includes "tools".
+	 * @param string $model_id  The OpenRouter model identifier.
+	 * @param string $parameter The parameter name (e.g. "tools", "top_k", "logprobs", "top_logprobs").
+	 * @return bool True when the model's supported_parameters includes the parameter.
 	 */
-	public static function model_supports_tools( string $model_id ): bool {
-		$model_id = trim( $model_id );
-		if ( '' === $model_id ) {
+	public static function model_supports_parameter( string $model_id, string $parameter ): bool {
+		$model_id  = trim( $model_id );
+		$parameter = trim( $parameter );
+		if ( '' === $model_id || '' === $parameter ) {
 			return false;
 		}
 
@@ -1201,11 +1203,23 @@ class OpenRouterSettings {
 			if ( isset( $model['id'] ) && $model['id'] === $model_id ) {
 				return isset( $model['supported_parameters'] )
 					&& is_array( $model['supported_parameters'] )
-					&& in_array( 'tools', $model['supported_parameters'], true );
+					&& in_array( $parameter, $model['supported_parameters'], true );
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * Checks whether a text model advertises tool-calling support in OpenRouter metadata.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string $model_id The OpenRouter model identifier.
+	 * @return bool True when the model's supported_parameters includes "tools".
+	 */
+	public static function model_supports_tools( string $model_id ): bool {
+		return self::model_supports_parameter( $model_id, 'tools' );
 	}
 
 	/**

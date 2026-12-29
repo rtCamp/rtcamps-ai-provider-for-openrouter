@@ -84,7 +84,7 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	 * Creates metadata for the selected text model.
 	 *
 	 * @since 1.0.0
-	 * @since 1.2.5 Only advertises functionDeclarations() when the model supports tools.
+	 * @since 1.2.5 Only advertises functionDeclarations() when tools is supported; adds webSearch and conditionally advertises topK, logprobs, and topLogprobs.
 	 *
 	 * @param string $model_id The model identifier.
 	 */
@@ -106,9 +106,22 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 			$options[] = new SupportedOption( OptionEnum::functionDeclarations() );
 		}
 
+		$options[] = new SupportedOption( OptionEnum::webSearch() );
 		$options[] = new SupportedOption( OptionEnum::customOptions() );
 		$options[] = new SupportedOption( OptionEnum::outputModalities(), [ [ ModalityEnum::text() ] ] );
 		$options[] = new SupportedOption( OptionEnum::inputModalities(), [ [ ModalityEnum::text() ], [ ModalityEnum::text(), ModalityEnum::image() ] ] );
+
+		if ( OpenRouterSettings::model_supports_parameter( $model_id, 'top_k' ) ) {
+			$options[] = new SupportedOption( OptionEnum::topK() );
+		}
+
+		if ( OpenRouterSettings::model_supports_parameter( $model_id, 'logprobs' ) ) {
+			$options[] = new SupportedOption( OptionEnum::logprobs() );
+		}
+
+		if ( OpenRouterSettings::model_supports_parameter( $model_id, 'top_logprobs' ) ) {
+			$options[] = new SupportedOption( OptionEnum::topLogprobs() );
+		}
 
 		return new ModelMetadata(
 			$model_id,
