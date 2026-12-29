@@ -12,7 +12,7 @@ OpenRouter connector for the WordPress AI Client.
 
 == Description ==
 
-rtCamp’s AI Provider for OpenRouter registers OpenRouter as an AI provider for the WordPress AI Client. It enables WordPress to access hundreds of AI models for text, image, and speech generation as well as decision making (including OpenAI GPT, Anthropic Claude, Google Gemini, and open-source models) through a single unified API and API key.
+rtCamp’s AI Provider for OpenRouter registers OpenRouter as an AI provider for the WordPress AI Client. It enables WordPress to access hundreds of AI models for text, image, speech, and embedding generation as well as decision making (including OpenAI GPT, Anthropic Claude, Google Gemini, and open-source models) through a single unified API and API key.
 
 **Requirements:**
 
@@ -85,13 +85,13 @@ No, this plugin requires the WordPress AI Client plugin (`ai` or `wordpress/php-
 
 Once the WordPress AI Client is installed, set your API key in **Settings > Connectors** under the OpenRouter section.
 
-= Where do I choose the text, image, speech, and decision models? =
+= Where do I choose the text, image, speech, decision, and embedding models? =
 
-Use **Settings > OpenRouter Settings** to choose default models for text, image, text-to-speech, and decision models, as well as preferred voices.
+Use **Settings > OpenRouter Settings** to choose default models for text, image, text-to-speech, decision, and embedding models, as well as preferred voices.
 
-= How much does it cost to generate text, images, and speech? =
+= How much does it cost to generate text, images, speech, and embeddings? =
 
-The cost depends on the models you choose. The settings page displays the cost per 1M tokens for text and decision models, per image for image models, and pricing for speech models.
+The cost depends on the models you choose. The settings page displays the cost per 1M tokens for text, decision, and embedding models, per image for image models, and pricing for speech models.
 
 = Which OpenRouter models are selected by default? =
 
