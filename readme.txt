@@ -1,6 +1,6 @@
 === rtCamp’s AI Provider for OpenRouter ===
 Contributors:      rtcamp, milindmore22, vishal4669, aishwarryapande, aviralmittal89
-Tags:              ai, openrouter, connector, llm, text-to-speech, image-generation
+Tags:              ai, openrouter, connector, text-to-speech, image-generation
 Requires at least: 7.0
 Requires PHP:      7.4
 Stable tag:        1.2.5
@@ -40,6 +40,7 @@ rtCamp’s AI Provider for OpenRouter registers OpenRouter as an AI provider for
 * `rtcamps_ai_provider_for_openrouter_image_generation_params`: Filter the request parameters before dispatching image generation requests to OpenRouter.
 * `rtcamps_ai_provider_for_openrouter_tts_params`: Filter the request parameters before dispatching text-to-speech requests to OpenRouter.
 * `rtcamps_ai_provider_for_openrouter_decision_params`: Filter the request parameters before dispatching decision model requests to OpenRouter.
+* `rtcamps_ai_provider_for_openrouter_embedding_generation_params`: Filter the request parameters before dispatching embedding generation requests to OpenRouter.
 
 == External services ==
 
