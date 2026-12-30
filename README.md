@@ -2,7 +2,7 @@
 
 **Contributors:** [rtCamp](https://profiles.wordpress.org/rtcamp/), [milindmore22](https://profiles.wordpress.org/milindmore22), [vishal4669](https://profiles.wordpress.org/vishal4669/), [aishwarryapande](https://profiles.wordpress.org/aishwarryapande/), [aviralmittal89](https://profiles.wordpress.org/aviralmittal89/)
 
-**Tags:** WordPress, AI, OpenRouter, Text Generation, Image Generation, Text to Speech, TTS, Decision Making, Decision Models, AI Models, ChatGPT, Claude, Gemini
+**Tags:** WordPress, AI, OpenRouter, Connector, Text Generation, Image Generation, Text to Speech, TTS, Decision Making, Decision Models, AI Models, ChatGPT, Claude, Gemini
 
 This plugin is licensed under the GPL v2 or later.
 
@@ -92,7 +92,7 @@ For more information, please review the [OpenRouter Terms of Service](https://op
 - **WordPress:** 7.0 or higher
 - **Requires at least:** 7.0
 - **Tested up to:** 7.1
-- **Stable tag:** 1.2.0
+- **Stable tag:** 1.2.5
 - **PHP:** 7.4 or higher
 - **Requires PHP:** 7.4
 - **Required Plugin:** [WordPress AI Client](https://wordpress.org/plugins/ai/) (`ai`) must be active
@@ -137,7 +137,8 @@ Navigate to **Settings > OpenRouter Settings** in your WordPress admin to config
 4. Select your **Default Text to Speech (TTS) Model** for speech generation tasks.
 5. Select your preferred **Voice** (dynamically populated based on the chosen TTS model's supported voices).
 6. Select your **Decision Model** for structured question answering tasks.
-7. Save your settings.
+7. Select your **Embedding Model** for vector generation and semantic search.
+8. Save your settings.
 
 ![Screenshot-2](./wp-assets/screenshot-2.png)
 
@@ -320,6 +321,18 @@ add_filter(
 );
 ```
 
+#### Embedding Generation Parameters Filter
+
+```php
+add_filter(
+    'rtcamps_ai_provider_for_openrouter_embedding_generation_params',
+    function( array $params ): array {
+        // Customize embedding generation parameters (e.g. dimensions, encoding_format)
+        return $params;
+    }
+);
+```
+
 ## Development & Contributing
 
 rtCamp’s AI Provider for OpenRouter is actively developed and maintained by [rtCamp](https://rtcamp.com/).
@@ -371,13 +384,14 @@ No. You only need a single OpenRouter API key. OpenRouter handles routing your r
 
 Yes. The **WordPress AI** plugin (`ai`) must be installed and activated. This plugin registers OpenRouter as a provider within that framework.
 
-### Can I use text, image, text-to-speech generation, and decision models?
+### Can I use text, image, text-to-speech generation, decision, and embedding models?
 
 Yes. Configure your choices in **Settings > OpenRouter Settings**:
 - **Default Model** for text generation
 - **Image Generation Model** for image generation
 - **Default Text to Speech (TTS) Model** and **Voice** for speech synthesis
 - **Decision Model** for decision answering tasks
+- **Embedding Model** for vector generation and semantic search
 
 ### What are OpenRouter Decision Models and how do I use them?
 
@@ -401,7 +415,7 @@ When you select a TTS model in **Settings > OpenRouter Settings**, the plugin re
 
 ### How do I switch to a different AI model?
 
-Update the **Default Model**, **Image Generation Model**, **Default Text to Speech (TTS) Model**, or **Decision Model** fields in **Settings > OpenRouter Settings**. No code changes are required.
+Update the **Default Model**, **Image Generation Model**, **Default Text to Speech (TTS) Model**, **Decision Model**, or **Embedding Model** fields in **Settings > OpenRouter Settings**. No code changes are required.
 
 ### Does this affect front-end performance?
 
@@ -417,10 +431,10 @@ The plugin can be network-activated on multisite. Each site's settings are manag
 
 - Confirm your WordPress host allows outbound HTTPS requests to `https://openrouter.ai`.
 - Ensure the **WordPress AI** plugin (`ai`) is installed and active.
-- Check the browser network tab to ensure the REST API endpoints (`/wp-json/rtcamps-ai-provider-for-openrouter/v1/models`, `/wp-json/rtcamps-ai-provider-for-openrouter/v1/image-models`, `/wp-json/rtcamps-ai-provider-for-openrouter/v1/tts-models`, `/wp-json/rtcamps-ai-provider-for-openrouter/v1/decision-models`) return a 200 status code.
+- Check the browser network tab to ensure the REST API endpoints (`/wp-json/rtcamps-ai-provider-for-openrouter/v1/models`, `/wp-json/rtcamps-ai-provider-for-openrouter/v1/image-models`, `/wp-json/rtcamps-ai-provider-for-openrouter/v1/tts-models`, `/wp-json/rtcamps-ai-provider-for-openrouter/v1/decision-models`, `/wp-json/rtcamps-ai-provider-for-openrouter/v1/embedding-models`) return a 200 status code.
 - If OpenRouter's public endpoint was temporarily slow or unavailable, wait a few minutes and reload (results are cached in WordPress transients for 1 hour).
 
-### Text, image, speech generation, or decision requests failing
+### Text, image, speech generation, decision, or embedding requests failing
 
 - Verify your OpenRouter API key is saved in **Settings > Connectors** and has sufficient credit or quota on [openrouter.ai](https://openrouter.ai/).
 - Ensure the selected model exists and is available in your OpenRouter account tier.
