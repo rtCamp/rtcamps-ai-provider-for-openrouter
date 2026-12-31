@@ -114,15 +114,6 @@ class OpenRouterSettings {
 		);
 
 		add_settings_field(
-			self::OPTION_NAME . '_tts_voice',
-			__( 'Default Voice', 'rtcamps-ai-provider-for-openrouter' ),
-			[ $this, 'render_tts_voice_field' ],
-			self::PAGE_SLUG,
-			self::SECTION_ID,
-			[ 'label_for' => self::OPTION_NAME . '-tts-voice-select' ]
-		);
-
-		add_settings_field(
 			self::OPTION_NAME . '_decision_model',
 			__( 'Decision Model', 'rtcamps-ai-provider-for-openrouter' ),
 			[ $this, 'render_decision_model_field' ],
@@ -263,6 +254,12 @@ class OpenRouterSettings {
 					<?php
 					settings_fields( self::OPTION_GROUP );
 					do_settings_sections( self::PAGE_SLUG );
+					?>
+					<hr class="openrouter-hr" />
+					<p class="description openrouter-description-italic">
+						<?php esc_html_e( 'Suggestions show input price, output price (per 1M tokens), and context length. Be aware that pricing for some models is based on average text and image output, which isn\'t listed here. Please verify the exact pricing at openrouter.ai/models.', 'rtcamps-ai-provider-for-openrouter' ); ?>
+					</p>
+					<?php
 					submit_button();
 					?>
 				</form>
@@ -433,6 +430,7 @@ class OpenRouterSettings {
 		<div id="openrouter-tts-model-info" class="openrouter-info"></div>
 
 		<?php
+		$this->render_tts_voice_field();
 	}
 
 	/**
@@ -447,27 +445,26 @@ class OpenRouterSettings {
 		$select_name       = self::OPTION_NAME . '[' . self::KEY_TTS_VOICE . ']';
 		?>
 
-		<div class="openrouter-field-group">
-			<select
-				id="<?php echo esc_attr( $select_id ); ?>"
-				name="<?php echo esc_attr( $select_name ); ?>"
-				class="regular-text openrouter-voice-select"
-				aria-label="<?php esc_attr_e( 'Default Voice', 'rtcamps-ai-provider-for-openrouter' ); ?>"
-			>
-				<option value="<?php echo esc_attr( $current_tts_voice ); ?>"><?php echo '' !== $current_tts_voice ? esc_html( $current_tts_voice ) : esc_html__( 'Select a voice…', 'rtcamps-ai-provider-for-openrouter' ); ?></option>
-			</select>
+		<div id="openrouter-tts-voice-wrapper" class="openrouter-tts-voice-wrapper" hidden>
+			<label for="<?php echo esc_attr( $select_id ); ?>" class="openrouter-tts-voice-label">
+				<?php esc_html_e( 'Default Voice', 'rtcamps-ai-provider-for-openrouter' ); ?>
+			</label>
+			<div class="openrouter-field-group">
+				<select
+					id="<?php echo esc_attr( $select_id ); ?>"
+					name="<?php echo esc_attr( $select_name ); ?>"
+					class="regular-text openrouter-voice-select"
+					aria-label="<?php esc_attr_e( 'Default Voice', 'rtcamps-ai-provider-for-openrouter' ); ?>"
+				>
+					<option value="<?php echo esc_attr( $current_tts_voice ); ?>"><?php echo '' !== $current_tts_voice ? esc_html( $current_tts_voice ) : esc_html__( 'Select a voice…', 'rtcamps-ai-provider-for-openrouter' ); ?></option>
+				</select>
 
-			<span class="openrouter-tooltip-wrapper" tabindex="0" aria-describedby="openrouter-tts-voice-tooltip-desc" aria-label="<?php esc_attr_e( 'TTS voice help description', 'rtcamps-ai-provider-for-openrouter' ); ?>">
-				<span class="dashicons dashicons-editor-help"></span>
-				<span id="openrouter-tts-voice-tooltip-desc" role="tooltip" class="openrouter-tooltip-text"><?php esc_html_e( 'Choose the default voice preset for synthesized speech. Populated automatically based on the selected speech model.', 'rtcamps-ai-provider-for-openrouter' ); ?></span>
-			</span>
+				<span class="openrouter-tooltip-wrapper" tabindex="0" aria-describedby="openrouter-tts-voice-tooltip-desc" aria-label="<?php esc_attr_e( 'TTS voice help description', 'rtcamps-ai-provider-for-openrouter' ); ?>">
+					<span class="dashicons dashicons-editor-help"></span>
+					<span id="openrouter-tts-voice-tooltip-desc" role="tooltip" class="openrouter-tooltip-text"><?php esc_html_e( 'Choose the default voice preset for synthesized speech. Populated automatically based on the selected speech model.', 'rtcamps-ai-provider-for-openrouter' ); ?></span>
+				</span>
+			</div>
 		</div>
-
-		<hr class="openrouter-hr" />
-
-		<p class="description openrouter-description-italic">
-			<?php esc_html_e( 'Suggestions show input price, output price (per 1M tokens), and context length. Be aware that pricing for some models is based on average text and image output, which isn\'t listed here. Please verify the exact pricing at openrouter.ai/models.', 'rtcamps-ai-provider-for-openrouter' ); ?>
-		</p>
 
 		<?php
 	}
@@ -622,7 +619,7 @@ class OpenRouterSettings {
 					'noResults'    => __( 'No models found.', 'rtcamps-ai-provider-for-openrouter' ),
 					'errorLoad'    => __( 'Could not load models.', 'rtcamps-ai-provider-for-openrouter' ),
 					'typeMore'     => __( 'Type at least 3 characters to search.', 'rtcamps-ai-provider-for-openrouter' ),
-					'modelsCount'  => __( ' models available.', 'rtcamps-ai-provider-for-openrouter' ),
+					'modelsCount'  => __( 'models available.', 'rtcamps-ai-provider-for-openrouter' ),
 					'inPrice'      => __( 'Prompt:', 'rtcamps-ai-provider-for-openrouter' ),
 					'outPrice'     => __( 'Completion:', 'rtcamps-ai-provider-for-openrouter' ),
 					'ctx'          => __( 'ctx', 'rtcamps-ai-provider-for-openrouter' ),
@@ -637,6 +634,7 @@ class OpenRouterSettings {
 					'toolsLabel'        => __( 'Tool calling:', 'rtcamps-ai-provider-for-openrouter' ),
 					'supported'         => __( 'Supported', 'rtcamps-ai-provider-for-openrouter' ),
 					'notSupported'      => __( 'Not supported', 'rtcamps-ai-provider-for-openrouter' ),
+					'modelNotFound'     => __( 'Not found in current OpenRouter catalog. Select another model or verify the ID.', 'rtcamps-ai-provider-for-openrouter' ),
 				],
 			]
 		);

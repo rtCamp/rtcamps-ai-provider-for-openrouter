@@ -31,6 +31,7 @@ interface OpenRouterSettingsI18n {
 	toolsLabel?: string;
 	supported?: string;
 	notSupported?: string;
+	modelNotFound?: string;
 }
 
 interface OpenRouterSettingsGlobal {
@@ -488,17 +489,49 @@ function supportsTools( model: OpenRouterModel ): boolean {
 	/**
 	 * Renders detailed pricing badges and context limits below the selected input field.
 	 *
-	 * @param model     Active model object details, or null to clear display.
-	 * @param infoEl    The information target container.
-	 * @param showTools Whether to show tool-calling support badge.
+	 * @param model      Active model object details, or null to clear display.
+	 * @param infoEl     The information target container.
+	 * @param showTools  Whether to show tool-calling support badge.
+	 * @param isNotFound Whether the model ID was not found in the loaded catalog.
 	 */
 	function renderModelInfo(
 		model: OpenRouterModel | null,
 		infoEl: HTMLElement,
-		showTools: boolean = false
+		showTools: boolean = false,
+		isNotFound: boolean = false
 	): void {
 		if ( ! model ) {
 			infoEl.innerHTML = '';
+			return;
+		}
+
+		if ( isNotFound ) {
+			const notFoundText =
+				i18n.modelNotFound ||
+				__(
+					'Not found in current OpenRouter catalog. Select another model or verify the ID.',
+					'rtcamps-ai-provider-for-openrouter'
+				);
+			let warningHtml =
+				'<div class="openrouter-info-flex">' +
+				'<span class="openrouter-info-badge openrouter-info-badge-warning">' +
+				escapeHtml( notFoundText ) +
+				'</span>';
+			if ( model.id && model.id !== 'openrouter/auto' ) {
+				warningHtml +=
+					'<a href="https://openrouter.ai/' +
+					escapeHtml( model.id ) +
+					'" target="_blank" rel="noopener noreferrer" class="openrouter-info-external-link">' +
+					escapeHtml(
+						__(
+							'View on OpenRouter',
+							'rtcamps-ai-provider-for-openrouter'
+						)
+					) +
+					'</a>';
+			}
+			warningHtml += '</div>';
+			infoEl.innerHTML = warningHtml;
 			return;
 		}
 
@@ -608,6 +641,38 @@ function supportsTools( model: OpenRouterModel ): boolean {
 		}
 
 		infoEl.innerHTML = pricingHtml;
+	}
+
+	/**
+	 * Synchronizes the info badge area with the current text value of a model input.
+	 *
+	 * @param rawValue     Current input value.
+	 * @param models       Loaded catalog models for this field.
+	 * @param catalogReady Whether the catalog has finished loading.
+	 * @param infoEl       Information badge container.
+	 * @param showTools    Whether to show the tool-calling support badge.
+	 */
+	function syncModelInfo(
+		rawValue: string,
+		models: OpenRouterModel[],
+		catalogReady: boolean,
+		infoEl: HTMLElement,
+		showTools: boolean = false
+	): void {
+		if ( ! catalogReady ) {
+			return;
+		}
+		const trimmed = rawValue.trim();
+		if ( ! trimmed ) {
+			renderModelInfo( null, infoEl, showTools );
+			return;
+		}
+		const found = models.find( ( model ) => model.id === trimmed );
+		if ( found ) {
+			renderModelInfo( found, infoEl, showTools, false );
+		} else {
+			renderModelInfo( { id: trimmed }, infoEl, showTools, true );
+		}
 	}
 
 	/**
@@ -761,21 +826,20 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				statusEl.textContent =
 					allModels.length +
 					' ' +
-					( i18n.modelsCount ||
+					(
+						i18n.modelsCount ||
 						__(
 							'models available.',
 							'rtcamps-ai-provider-for-openrouter'
-						) );
+						)
+					).trim();
 				statusEl.className =
 					'openrouter-status openrouter-status-ready';
 				statusEl.style.color = ''; // reset to stylesheet default
 
 				// Render info badge details for the already active selection
 				if ( savedModel ) {
-					const found = allModels.find(
-						( model ) => model.id === savedModel
-					) || { id: savedModel };
-					renderModelInfo( found, infoEl, true );
+					syncModelInfo( savedModel, allModels, true, infoEl, true );
 				}
 			} )
 			.catch( function ( error: unknown ) {
@@ -828,12 +892,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				imageStatusEl.style.color = ''; // reset to stylesheet default
 
 				if ( savedImageModel ) {
-					const selectedImageModelData =
-						getImageModelMatches( '' ).find( function ( model ) {
-							return model.id === savedImageModel;
-						} ) ||
-						( savedImageModel ? { id: savedImageModel } : null );
-					renderModelInfo( selectedImageModelData, imageInfoEl );
+					syncModelInfo(
+						savedImageModel,
+						allImageModels,
+						true,
+						imageInfoEl
+					);
 				}
 			} )
 			.catch( function ( error: unknown ) {
@@ -924,184 +988,14 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			return m.id === selectedModelId;
 		} );
 		const voices = foundModel?.supported_voices;
-
-		if ( Array.isArray( voices ) && voices.length > 0 ) {
-			const defaultOpt = document.createElement( 'option' );
-			defaultOpt.value = '';
-			defaultOpt.textContent =
-				i18n.selectVoice ||
-				__( 'Select a voice…', 'rtcamps-ai-provider-for-openrouter' );
-			voiceSelect.appendChild( defaultOpt );
-
-			let matched = false;
-			voices.forEach( function ( voice ) {
-				const opt = document.createElement( 'option' );
-				opt.value = voice;
-				opt.textContent = voice;
-				if ( voice === currentVal ) {
-					opt.selected = true;
-					matched = true;
-				}
-				voiceSelect.appendChild( opt );
-			} );
-
-			if ( ! matched && ! currentVal ) {
-				// Select first voice by default if no voice was configured
-				const firstVoiceOpt = voiceSelect.options[ 1 ];
-				if ( firstVoiceOpt ) {
-					firstVoiceOpt.selected = true;
-				}
-			}
-		} else {
-			const opt = document.createElement( 'option' );
-			opt.value = '';
-			opt.textContent =
-				i18n.noVoices ||
-				__(
-					'No preset voices declared',
-					'rtcamps-ai-provider-for-openrouter'
-				);
-			voiceSelect.appendChild( opt );
-		}
-	}
-
-	/**
-	 * Fetches text-to-speech models and resolves pre-loaded pricing cards.
-	 *
-	 * @param savedTtsModel Saved TTS model identifier value.
-	 * @param ttsStatusEl   Status element container.
-	 * @param ttsInfoEl     Information details card container.
-	 * @param voiceSelect   Voice selection dropdown element.
-	 */
-	function loadTtsModels(
-		savedTtsModel: string,
-		ttsStatusEl: HTMLElement,
-		ttsInfoEl: HTMLElement,
-		voiceSelect: HTMLSelectElement | null
-	): void {
-		ttsStatusEl.textContent =
-			i18n.loading ||
-			__( 'Loading models…', 'rtcamps-ai-provider-for-openrouter' );
-		ttsStatusEl.className = 'openrouter-status openrouter-status-loading';
-
-		apiFetch< OpenRouterModel[] >( {
-			path: '/rtcamps-ai-provider-for-openrouter/v1/tts-models',
-		} )
-			.then( function ( data ) {
-				allTtsModels = data;
-				isTtsLoaded = true;
-
-				ttsStatusEl.textContent =
-					allTtsModels.length +
-					' ' +
-					__(
-						'speech models available.',
-						'rtcamps-ai-provider-for-openrouter'
-					);
-				ttsStatusEl.className =
-					'openrouter-status openrouter-status-ready';
-				ttsStatusEl.style.color = '';
-
-				if ( savedTtsModel ) {
-					const selectedTtsModelData =
-						getTtsModelMatches( '' ).find( function ( model ) {
-							return model.id === savedTtsModel;
-						} ) || ( savedTtsModel ? { id: savedTtsModel } : null );
-					renderModelInfo( selectedTtsModelData, ttsInfoEl );
-				}
-
-				updateVoiceDropdown( savedTtsModel, voiceSelect );
-			} )
-			.catch( function ( error: unknown ) {
-				const err = error as { message?: string };
-				ttsStatusEl.textContent =
-					err?.message ||
-					i18n.errorLoad ||
-					__(
-						'Could not load models.',
-						'rtcamps-ai-provider-for-openrouter'
-					);
-				ttsStatusEl.className = 'openrouter-status';
-				ttsStatusEl.style.color = '#d63638';
-			} );
-	}
-
-	/**
-	 * Filters loaded text-to-speech models based on our active search terms.
-	 *
-	 * @param query Active search term.
-	 * @return Matches array list of text-to-speech models.
-	 */
-	function getTtsModelMatches( query: string ): OpenRouterModel[] {
-		const ttsModels = allTtsModels;
-
-		if ( ! query ) {
-			return ttsModels;
-		}
-
-		return ttsModels.filter( function ( model ) {
-			const id =
-				typeof model.id === 'string' ? model.id.toLowerCase() : '';
-			const name =
-				typeof model.name === 'string' ? model.name.toLowerCase() : '';
-			return id.indexOf( query ) !== -1 || name.indexOf( query ) !== -1;
-		} );
-	}
-
-	/**
-	 * Filters text-to-speech models and renders appropriate suggestions.
-	 *
-	 * @param query          Search query.
-	 * @param dropdown       Dropdown element.
-	 * @param ttsSearchInput Autocomplete input.
-	 * @param ttsHiddenInput Hidden value storage input.
-	 * @param ttsInfoEl      Information badge container.
-	 * @param voiceSelect    Voice selection dropdown element.
-	 */
-	function filterTtsModels(
-		query: string,
-		dropdown: HTMLElement,
-		ttsSearchInput: HTMLInputElement,
-		ttsHiddenInput: HTMLInputElement,
-		ttsInfoEl: HTMLElement,
-		voiceSelect: HTMLSelectElement | null
-	): void {
-		renderDropdown(
-			getTtsModelMatches( query ).slice( 0, 5 ),
-			dropdown,
-			ttsSearchInput,
-			ttsHiddenInput,
-			ttsInfoEl,
-			query,
-			function ( model ) {
-				updateVoiceDropdown( model.id, voiceSelect );
-			}
+		const voiceWrapper = document.getElementById(
+			'openrouter-tts-voice-wrapper'
 		);
-	}
-
-	/**
-	 * Updates the voice dropdown options based on the chosen speech model's supported_voices.
-	 *
-	 * @param selectedModelId Selected speech model ID.
-	 * @param voiceSelect     Voice select HTML element.
-	 */
-	function updateVoiceDropdown(
-		selectedModelId: string,
-		voiceSelect: HTMLSelectElement | null
-	): void {
-		if ( ! voiceSelect ) {
-			return;
-		}
-
-		const currentVal = voiceSelect.value || settings.selectedTtsVoice || '';
-		voiceSelect.innerHTML = '';
-
-		const foundModel = allTtsModels.find( function ( m ) {
-			return m.id === selectedModelId;
-		} );
-		const voices = foundModel?.supported_voices;
 
 		if ( Array.isArray( voices ) && voices.length > 0 ) {
+			if ( voiceWrapper ) {
+				voiceWrapper.hidden = false;
+			}
 			const defaultOpt = document.createElement( 'option' );
 			defaultOpt.value = '';
 			defaultOpt.textContent =
@@ -1129,6 +1023,9 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				}
 			}
 		} else {
+			if ( voiceWrapper ) {
+				voiceWrapper.hidden = true;
+			}
 			const opt = document.createElement( 'option' );
 			opt.value = '';
 			opt.textContent =
@@ -1179,11 +1076,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				ttsStatusEl.style.color = '';
 
 				if ( savedTtsModel ) {
-					const selectedTtsModelData =
-						getTtsModelMatches( '' ).find( function ( model ) {
-							return model.id === savedTtsModel;
-						} ) || ( savedTtsModel ? { id: savedTtsModel } : null );
-					renderModelInfo( selectedTtsModelData, ttsInfoEl );
+					syncModelInfo(
+						savedTtsModel,
+						allTtsModels,
+						true,
+						ttsInfoEl
+					);
 				}
 
 				updateVoiceDropdown( savedTtsModel, voiceSelect );
@@ -1285,13 +1183,10 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				decisionStatusEl.style.color = '';
 
 				if ( savedDecisionModel ) {
-					const selectedDecisionModelData = getDecisionModelMatches(
-						''
-					).find( function ( model ) {
-						return model.id === savedDecisionModel;
-					} ) || { id: savedDecisionModel };
-					renderModelInfo(
-						selectedDecisionModelData,
+					syncModelInfo(
+						savedDecisionModel,
+						allDecisionModels,
+						true,
 						decisionInfoEl
 					);
 				}
@@ -1393,13 +1288,10 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				embeddingStatusEl.style.color = '';
 
 				if ( savedEmbeddingModel ) {
-					const selectedEmbeddingModelData = getEmbeddingModelMatches(
-						''
-					).find( function ( model ) {
-						return model.id === savedEmbeddingModel;
-					} ) || { id: savedEmbeddingModel };
-					renderModelInfo(
-						selectedEmbeddingModelData,
+					syncModelInfo(
+						savedEmbeddingModel,
+						allEmbeddingModels,
+						true,
 						embeddingInfoEl
 					);
 				}
@@ -1546,14 +1438,6 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				ttsVoiceSelect
 			);
 		}
-		if ( ttsStatusEl && ttsInfoEl ) {
-			loadTtsModels(
-				savedTtsModel,
-				ttsStatusEl,
-				ttsInfoEl,
-				ttsVoiceSelect
-			);
-		}
 
 		// Text Model inputs and events
 		const toolsFilterCheckbox = document.getElementById(
@@ -1576,11 +1460,13 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				statusEl.textContent =
 					totalMatching +
 					' ' +
-					( i18n.modelsCount ||
+					(
+						i18n.modelsCount ||
 						__(
 							'models available.',
 							'rtcamps-ai-provider-for-openrouter'
-						) );
+						)
+					).trim();
 
 				if (
 					searchInput.ownerDocument.activeElement === searchInput ||
@@ -1626,6 +1512,13 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			// Delay a split-second to allow dropdown selection clicks to resolve first
 			setTimeout( function () {
 				dropdown.style.display = 'none';
+				syncModelInfo(
+					searchInput.value,
+					allModels,
+					isLoaded,
+					infoEl,
+					true
+				);
 			}, 200 );
 		} );
 
@@ -1699,6 +1592,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 		imageSearchInput.addEventListener( 'blur', function () {
 			setTimeout( function () {
 				imageDropdown.style.display = 'none';
+				syncModelInfo(
+					imageSearchInput.value,
+					allImageModels,
+					isImageLoaded,
+					imageInfoEl
+				);
 			}, 200 );
 		} );
 
@@ -1772,80 +1671,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			ttsSearchInput.addEventListener( 'blur', function () {
 				setTimeout( function () {
 					ttsDropdown.style.display = 'none';
-				}, 200 );
-			} );
-
-			ttsSearchInput.addEventListener( 'keydown', function ( e ) {
-				if ( e.key === 'Escape' ) {
-					ttsDropdown.style.display = 'none';
-				}
-			} );
-		}
-
-		// TTS Model inputs and events
-		if (
-			ttsSearchInput &&
-			ttsHiddenInput &&
-			ttsDropdown &&
-			ttsInfoEl &&
-			ttsStatusEl
-		) {
-			ttsSearchInput.addEventListener( 'input', function () {
-				ttsHiddenInput.value = this.value.trim();
-
-				if ( ! isTtsLoaded ) {
-					return;
-				}
-
-				const query = this.value.trim().toLowerCase();
-				filterTtsModels(
-					query,
-					ttsDropdown,
-					ttsSearchInput,
-					ttsHiddenInput,
-					ttsInfoEl,
-					ttsVoiceSelect
-				);
-
-				const directMatch = allTtsModels.find( function ( m ) {
-					return m.id === ttsSearchInput.value.trim();
-				} );
-				if ( directMatch ) {
-					updateVoiceDropdown( directMatch.id, ttsVoiceSelect );
-				}
-			} );
-
-			ttsSearchInput.addEventListener( 'focus', function () {
-				if ( ! isTtsLoaded ) {
-					ttsStatusEl.textContent =
-						i18n.loading ||
-						__(
-							'Loading models…',
-							'rtcamps-ai-provider-for-openrouter'
-						);
-					return;
-				}
-
-				ttsStatusEl.textContent =
-					getTtsModelMatches( '' ).length +
-					' ' +
-					__(
-						'speech models available.',
-						'rtcamps-ai-provider-for-openrouter'
+					syncModelInfo(
+						ttsSearchInput.value,
+						allTtsModels,
+						isTtsLoaded,
+						ttsInfoEl
 					);
-				filterTtsModels(
-					this.value.trim().toLowerCase(),
-					ttsDropdown,
-					ttsSearchInput,
-					ttsHiddenInput,
-					ttsInfoEl,
-					ttsVoiceSelect
-				);
-			} );
-
-			ttsSearchInput.addEventListener( 'blur', function () {
-				setTimeout( function () {
-					ttsDropdown.style.display = 'none';
 				}, 200 );
 			} );
 
@@ -1910,6 +1741,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			decisionSearchInput.addEventListener( 'blur', function () {
 				setTimeout( function () {
 					decisionDropdown.style.display = 'none';
+					syncModelInfo(
+						decisionSearchInput.value,
+						allDecisionModels,
+						isDecisionLoaded,
+						decisionInfoEl
+					);
 				}, 200 );
 			} );
 
@@ -1974,6 +1811,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			embeddingSearchInput.addEventListener( 'blur', function () {
 				setTimeout( function () {
 					embeddingDropdown.style.display = 'none';
+					syncModelInfo(
+						embeddingSearchInput.value,
+						allEmbeddingModels,
+						isEmbeddingLoaded,
+						embeddingInfoEl
+					);
 				}, 200 );
 			} );
 

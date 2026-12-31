@@ -214,7 +214,7 @@ class OpenRouterProvider extends AbstractApiProvider {
 			// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Provider documentation reference URL.
 			'https://openrouter.ai/docs/api/reference/overview',
 			RequestAuthenticationMethod::apiKey(),
-			__( 'Text, image, speech, and embedding generation using various models.', 'rtcamps-ai-provider-for-openrouter' ),
+			__( 'Text, image, speech, embedding generation, and decision making using various models.', 'rtcamps-ai-provider-for-openrouter' ),
 			RTCAMPS_AI_PROVIDER_FOR_OPENROUTER_PLUGIN_DIR . 'assets/images/openrouter-logo.svg'
 		);
 	}

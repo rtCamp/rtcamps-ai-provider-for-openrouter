@@ -50,6 +50,12 @@ jobs:
       - name: Run ESLint
         run: npm run lint:js
 
+      - name: Run Stylelint
+        run: npm run lint:css
+
+      - name: Build assets
+        run: npm run build
+
   # Runs the PHP coding standards checks.
   #
   # Violations are reported inline with annotations.
