@@ -347,6 +347,18 @@
 			border-style: solid;
 			border-color: #0f172a transparent transparent transparent;
 		}
+
+		@media (max-width: 600px) {
+			width: 240px;
+			max-width: calc(100vw - 48px);
+			left: -8px;
+			transform: translateY(4px);
+
+			&::after {
+				left: 16px;
+				transform: none;
+			}
+		}
 	}
 
 	&:hover,
@@ -357,6 +369,10 @@
 			visibility: visible;
 			opacity: 1;
 			transform: translateX(-50%) translateY(0);
+
+			@media (max-width: 600px) {
+				transform: translateY(0);
+			}
 		}
 	}
 }
@@ -440,6 +456,11 @@
 		align-items: center;
 		gap: 8px;
 		margin-bottom: 2px;
+
+		@media (max-width: 600px) {
+			flex-wrap: wrap;
+			align-items: flex-start;
+		}
 	}
 
 	.openrouter-dropdown-item-badges {
@@ -722,6 +743,16 @@
 
 		strong {
 			color: #475569;
+		}
+	}
+
+	&.openrouter-info-badge-warning {
+		background: #fffbeb;
+		border-color: #fde68a;
+		color: #92400e;
+
+		strong {
+			color: #78350f;
 		}
 	}
 }
