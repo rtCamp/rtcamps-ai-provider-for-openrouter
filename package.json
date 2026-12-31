@@ -24,7 +24,7 @@
 		"@wordpress/i18n": "^7.4.1"
 	},
 	"devDependencies": {
-		"@wordpress/eslint-plugin": "^28.2.0",
+		"@wordpress/eslint-plugin": "^30.0.1",
 		"@wordpress/prettier-config": "^5.4.1",
 		"@wordpress/scripts": "^37.3.0",
 		"eslint": "^9.39.5",
