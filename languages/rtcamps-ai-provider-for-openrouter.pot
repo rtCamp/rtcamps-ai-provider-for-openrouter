@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T13:02:38+00:00\n"
+"POT-Creation-Date: 2026-12-31T08:27:37+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: rtcamps-ai-provider-for-openrouter\n"
@@ -60,7 +60,7 @@ msgid "Settings"
 msgstr ""
 
 #: src/Provider/OpenRouterProvider.php:217
-msgid "Text, image, speech, and embedding generation using various models."
+msgid "Text, image, speech, embedding generation, and decision making using various models."
 msgstr ""
 
 #: src/Settings/OpenRouterSettings.php:91
@@ -76,7 +76,7 @@ msgid "Text to Speech Model"
 msgstr ""
 
 #: src/Settings/OpenRouterSettings.php:118
-#: src/Settings/OpenRouterSettings.php:455
+#: src/Settings/OpenRouterSettings.php:461
 msgid "Default Voice"
 msgstr ""
 
@@ -121,74 +121,74 @@ msgstr ""
 msgid "Compare pricing, speed, latency, and context windows dynamically at %1$sopenrouter.ai/models%2$s."
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:300
+#: src/Settings/OpenRouterSettings.php:269
+msgid "Suggestions show input price, output price (per 1M tokens), and context length. Be aware that pricing for some models is based on average text and image output, which isn't listed here. Please verify the exact pricing at openrouter.ai/models."
+msgstr ""
+
+#: src/Settings/OpenRouterSettings.php:306
 msgid "Type 3+ letters to search models…"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:303
+#: src/Settings/OpenRouterSettings.php:309
 msgid "Search OpenRouter models"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:318
+#: src/Settings/OpenRouterSettings.php:324
 msgid "Model help description"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:320
+#: src/Settings/OpenRouterSettings.php:326
 msgid "Choose a default OpenRouter model override. Leave empty to use the model requested by AI Client."
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:329
+#: src/Settings/OpenRouterSettings.php:335
 msgid "Tools only"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:358
+#: src/Settings/OpenRouterSettings.php:364
 msgid "Type to search image models…"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:361
+#: src/Settings/OpenRouterSettings.php:367
 msgid "Search OpenRouter image generation models"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:376
+#: src/Settings/OpenRouterSettings.php:382
 msgid "Image model help description"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:378
+#: src/Settings/OpenRouterSettings.php:384
 msgid "Choose a dedicated image generation model. This autocomplete lists all OpenRouter models that support image output."
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:408
+#: src/Settings/OpenRouterSettings.php:414
 msgid "Type to search speech models…"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:411
+#: src/Settings/OpenRouterSettings.php:417
 msgid "Search OpenRouter text to speech models"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:426
+#: src/Settings/OpenRouterSettings.php:432
 msgid "TTS model help description"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:428
+#: src/Settings/OpenRouterSettings.php:434
 msgid "Choose a dedicated text-to-speech model. This autocomplete lists OpenRouter models that support speech output."
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:457
+#: src/Settings/OpenRouterSettings.php:463
 #: src/Settings/OpenRouterSettings.php:632
 #: build/admin/settings.js:1
 msgid "Select a voice…"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:460
+#: src/Settings/OpenRouterSettings.php:466
 msgid "TTS voice help description"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:462
+#: src/Settings/OpenRouterSettings.php:468
 msgid "Choose the default voice preset for synthesized speech. Populated automatically based on the selected speech model."
-msgstr ""
-
-#: src/Settings/OpenRouterSettings.php:469
-msgid "Suggestions show input price, output price (per 1M tokens), and context length. Be aware that pricing for some models is based on average text and image output, which isn't listed here. Please verify the exact pricing at openrouter.ai/models."
 msgstr ""
 
 #: src/Settings/OpenRouterSettings.php:495
@@ -242,7 +242,8 @@ msgid "Type at least 3 characters to search."
 msgstr ""
 
 #: src/Settings/OpenRouterSettings.php:625
-msgid " models available."
+#: build/admin/settings.js:1
+msgid "models available."
 msgstr ""
 
 #: src/Settings/OpenRouterSettings.php:626
@@ -308,53 +309,58 @@ msgstr ""
 msgid "Not supported"
 msgstr ""
 
+#: src/Settings/OpenRouterSettings.php:640
+#: build/admin/settings.js:1
+msgid "Not found in current OpenRouter catalog. Select another model or verify the ID."
+msgstr ""
+
 #. translators: %s: Error message.
-#: src/Settings/OpenRouterSettings.php:762
+#: src/Settings/OpenRouterSettings.php:763
 #, php-format
 msgid "Could not fetch OpenRouter models. Error: %s"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:774
+#: src/Settings/OpenRouterSettings.php:775
 msgid "Unexpected response from OpenRouter models endpoint."
 msgstr ""
 
 #. translators: %s: Error message.
-#: src/Settings/OpenRouterSettings.php:841
+#: src/Settings/OpenRouterSettings.php:842
 #, php-format
 msgid "Could not fetch OpenRouter image models. Error: %s"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:853
+#: src/Settings/OpenRouterSettings.php:854
 msgid "Unexpected response from OpenRouter image models endpoint."
 msgstr ""
 
 #. translators: %s: Error message.
-#: src/Settings/OpenRouterSettings.php:900
+#: src/Settings/OpenRouterSettings.php:901
 #, php-format
 msgid "Could not fetch OpenRouter text-to-speech models. Error: %s"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:910
+#: src/Settings/OpenRouterSettings.php:911
 msgid "Unexpected response from OpenRouter speech models endpoint."
 msgstr ""
 
 #. translators: %s: Error message.
-#: src/Settings/OpenRouterSettings.php:976
+#: src/Settings/OpenRouterSettings.php:977
 #, php-format
 msgid "Could not fetch OpenRouter decision models. Error: %s"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:988
+#: src/Settings/OpenRouterSettings.php:989
 msgid "Unexpected response from OpenRouter decision models endpoint."
 msgstr ""
 
 #. translators: %s: Error message.
-#: src/Settings/OpenRouterSettings.php:1055
+#: src/Settings/OpenRouterSettings.php:1056
 #, php-format
 msgid "Could not fetch OpenRouter embedding models. Error: %s"
 msgstr ""
 
-#: src/Settings/OpenRouterSettings.php:1067
+#: src/Settings/OpenRouterSettings.php:1068
 msgid "Unexpected response from OpenRouter embedding models endpoint."
 msgstr ""
 
@@ -375,14 +381,6 @@ msgid "View on OpenRouter"
 msgstr ""
 
 #: build/admin/settings.js:1
-msgid "speech models available."
-msgstr ""
-
-#: build/admin/settings.js:1
-msgid "models available."
-msgstr ""
-
-#: build/admin/settings.js:1
 msgid "image models available."
 msgstr ""
 
@@ -392,4 +390,8 @@ msgstr ""
 
 #: build/admin/settings.js:1
 msgid "embedding models available."
+msgstr ""
+
+#: build/admin/settings.js:1
+msgid "speech models available."
 msgstr ""

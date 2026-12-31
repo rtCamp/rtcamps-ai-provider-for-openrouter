@@ -263,6 +263,12 @@ class OpenRouterSettings {
 					<?php
 					settings_fields( self::OPTION_GROUP );
 					do_settings_sections( self::PAGE_SLUG );
+					?>
+					<hr class="openrouter-hr" />
+					<p class="description openrouter-description-italic">
+						<?php esc_html_e( 'Suggestions show input price, output price (per 1M tokens), and context length. Be aware that pricing for some models is based on average text and image output, which isn\'t listed here. Please verify the exact pricing at openrouter.ai/models.', 'rtcamps-ai-provider-for-openrouter' ); ?>
+					</p>
+					<?php
 					submit_button();
 					?>
 				</form>
@@ -463,12 +469,6 @@ class OpenRouterSettings {
 			</span>
 		</div>
 
-		<hr class="openrouter-hr" />
-
-		<p class="description openrouter-description-italic">
-			<?php esc_html_e( 'Suggestions show input price, output price (per 1M tokens), and context length. Be aware that pricing for some models is based on average text and image output, which isn\'t listed here. Please verify the exact pricing at openrouter.ai/models.', 'rtcamps-ai-provider-for-openrouter' ); ?>
-		</p>
-
 		<?php
 	}
 
@@ -622,7 +622,7 @@ class OpenRouterSettings {
 					'noResults'    => __( 'No models found.', 'rtcamps-ai-provider-for-openrouter' ),
 					'errorLoad'    => __( 'Could not load models.', 'rtcamps-ai-provider-for-openrouter' ),
 					'typeMore'     => __( 'Type at least 3 characters to search.', 'rtcamps-ai-provider-for-openrouter' ),
-					'modelsCount'  => __( ' models available.', 'rtcamps-ai-provider-for-openrouter' ),
+					'modelsCount'  => __( 'models available.', 'rtcamps-ai-provider-for-openrouter' ),
 					'inPrice'      => __( 'Prompt:', 'rtcamps-ai-provider-for-openrouter' ),
 					'outPrice'     => __( 'Completion:', 'rtcamps-ai-provider-for-openrouter' ),
 					'ctx'          => __( 'ctx', 'rtcamps-ai-provider-for-openrouter' ),
@@ -637,6 +637,7 @@ class OpenRouterSettings {
 					'toolsLabel'        => __( 'Tool calling:', 'rtcamps-ai-provider-for-openrouter' ),
 					'supported'         => __( 'Supported', 'rtcamps-ai-provider-for-openrouter' ),
 					'notSupported'      => __( 'Not supported', 'rtcamps-ai-provider-for-openrouter' ),
+					'modelNotFound'     => __( 'Not found in current OpenRouter catalog. Select another model or verify the ID.', 'rtcamps-ai-provider-for-openrouter' ),
 				],
 			]
 		);
