@@ -31,6 +31,7 @@ interface OpenRouterSettingsI18n {
 	toolsLabel?: string;
 	supported?: string;
 	notSupported?: string;
+	modelNotFound?: string;
 }
 
 interface OpenRouterSettingsGlobal {
@@ -488,17 +489,49 @@ function supportsTools( model: OpenRouterModel ): boolean {
 	/**
 	 * Renders detailed pricing badges and context limits below the selected input field.
 	 *
-	 * @param model     Active model object details, or null to clear display.
-	 * @param infoEl    The information target container.
-	 * @param showTools Whether to show tool-calling support badge.
+	 * @param model      Active model object details, or null to clear display.
+	 * @param infoEl     The information target container.
+	 * @param showTools  Whether to show tool-calling support badge.
+	 * @param isNotFound Whether the model ID was not found in the loaded catalog.
 	 */
 	function renderModelInfo(
 		model: OpenRouterModel | null,
 		infoEl: HTMLElement,
-		showTools: boolean = false
+		showTools: boolean = false,
+		isNotFound: boolean = false
 	): void {
 		if ( ! model ) {
 			infoEl.innerHTML = '';
+			return;
+		}
+
+		if ( isNotFound ) {
+			const notFoundText =
+				i18n.modelNotFound ||
+				__(
+					'Not found in current OpenRouter catalog. Select another model or verify the ID.',
+					'rtcamps-ai-provider-for-openrouter'
+				);
+			let warningHtml =
+				'<div class="openrouter-info-flex">' +
+				'<span class="openrouter-info-badge openrouter-info-badge-warning">' +
+				escapeHtml( notFoundText ) +
+				'</span>';
+			if ( model.id && model.id !== 'openrouter/auto' ) {
+				warningHtml +=
+					'<a href="https://openrouter.ai/' +
+					escapeHtml( model.id ) +
+					'" target="_blank" rel="noopener noreferrer" class="openrouter-info-external-link">' +
+					escapeHtml(
+						__(
+							'View on OpenRouter',
+							'rtcamps-ai-provider-for-openrouter'
+						)
+					) +
+					'</a>';
+			}
+			warningHtml += '</div>';
+			infoEl.innerHTML = warningHtml;
 			return;
 		}
 
@@ -608,6 +641,38 @@ function supportsTools( model: OpenRouterModel ): boolean {
 		}
 
 		infoEl.innerHTML = pricingHtml;
+	}
+
+	/**
+	 * Synchronizes the info badge area with the current text value of a model input.
+	 *
+	 * @param rawValue     Current input value.
+	 * @param models       Loaded catalog models for this field.
+	 * @param catalogReady Whether the catalog has finished loading.
+	 * @param infoEl       Information badge container.
+	 * @param showTools    Whether to show the tool-calling support badge.
+	 */
+	function syncModelInfo(
+		rawValue: string,
+		models: OpenRouterModel[],
+		catalogReady: boolean,
+		infoEl: HTMLElement,
+		showTools: boolean = false
+	): void {
+		if ( ! catalogReady ) {
+			return;
+		}
+		const trimmed = rawValue.trim();
+		if ( ! trimmed ) {
+			renderModelInfo( null, infoEl, showTools );
+			return;
+		}
+		const found = models.find( ( model ) => model.id === trimmed );
+		if ( found ) {
+			renderModelInfo( found, infoEl, showTools, false );
+		} else {
+			renderModelInfo( { id: trimmed }, infoEl, showTools, true );
+		}
 	}
 
 	/**
@@ -761,21 +826,20 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				statusEl.textContent =
 					allModels.length +
 					' ' +
-					( i18n.modelsCount ||
+					(
+						i18n.modelsCount ||
 						__(
 							'models available.',
 							'rtcamps-ai-provider-for-openrouter'
-						) );
+						)
+					).trim();
 				statusEl.className =
 					'openrouter-status openrouter-status-ready';
 				statusEl.style.color = ''; // reset to stylesheet default
 
 				// Render info badge details for the already active selection
 				if ( savedModel ) {
-					const found = allModels.find(
-						( model ) => model.id === savedModel
-					) || { id: savedModel };
-					renderModelInfo( found, infoEl, true );
+					syncModelInfo( savedModel, allModels, true, infoEl, true );
 				}
 			} )
 			.catch( function ( error: unknown ) {
@@ -828,12 +892,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				imageStatusEl.style.color = ''; // reset to stylesheet default
 
 				if ( savedImageModel ) {
-					const selectedImageModelData =
-						getImageModelMatches( '' ).find( function ( model ) {
-							return model.id === savedImageModel;
-						} ) ||
-						( savedImageModel ? { id: savedImageModel } : null );
-					renderModelInfo( selectedImageModelData, imageInfoEl );
+					syncModelInfo(
+						savedImageModel,
+						allImageModels,
+						true,
+						imageInfoEl
+					);
 				}
 			} )
 			.catch( function ( error: unknown ) {
@@ -1003,11 +1067,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				ttsStatusEl.style.color = '';
 
 				if ( savedTtsModel ) {
-					const selectedTtsModelData =
-						getTtsModelMatches( '' ).find( function ( model ) {
-							return model.id === savedTtsModel;
-						} ) || ( savedTtsModel ? { id: savedTtsModel } : null );
-					renderModelInfo( selectedTtsModelData, ttsInfoEl );
+					syncModelInfo(
+						savedTtsModel,
+						allTtsModels,
+						true,
+						ttsInfoEl
+					);
 				}
 
 				updateVoiceDropdown( savedTtsModel, voiceSelect );
@@ -1109,13 +1174,10 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				decisionStatusEl.style.color = '';
 
 				if ( savedDecisionModel ) {
-					const selectedDecisionModelData = getDecisionModelMatches(
-						''
-					).find( function ( model ) {
-						return model.id === savedDecisionModel;
-					} ) || { id: savedDecisionModel };
-					renderModelInfo(
-						selectedDecisionModelData,
+					syncModelInfo(
+						savedDecisionModel,
+						allDecisionModels,
+						true,
 						decisionInfoEl
 					);
 				}
@@ -1217,13 +1279,10 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				embeddingStatusEl.style.color = '';
 
 				if ( savedEmbeddingModel ) {
-					const selectedEmbeddingModelData = getEmbeddingModelMatches(
-						''
-					).find( function ( model ) {
-						return model.id === savedEmbeddingModel;
-					} ) || { id: savedEmbeddingModel };
-					renderModelInfo(
-						selectedEmbeddingModelData,
+					syncModelInfo(
+						savedEmbeddingModel,
+						allEmbeddingModels,
+						true,
 						embeddingInfoEl
 					);
 				}
@@ -1392,11 +1451,13 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				statusEl.textContent =
 					totalMatching +
 					' ' +
-					( i18n.modelsCount ||
+					(
+						i18n.modelsCount ||
 						__(
 							'models available.',
 							'rtcamps-ai-provider-for-openrouter'
-						) );
+						)
+					).trim();
 
 				if (
 					searchInput.ownerDocument.activeElement === searchInput ||
@@ -1442,6 +1503,13 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			// Delay a split-second to allow dropdown selection clicks to resolve first
 			setTimeout( function () {
 				dropdown.style.display = 'none';
+				syncModelInfo(
+					searchInput.value,
+					allModels,
+					isLoaded,
+					infoEl,
+					true
+				);
 			}, 200 );
 		} );
 
@@ -1515,6 +1583,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 		imageSearchInput.addEventListener( 'blur', function () {
 			setTimeout( function () {
 				imageDropdown.style.display = 'none';
+				syncModelInfo(
+					imageSearchInput.value,
+					allImageModels,
+					isImageLoaded,
+					imageInfoEl
+				);
 			}, 200 );
 		} );
 
@@ -1588,6 +1662,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			ttsSearchInput.addEventListener( 'blur', function () {
 				setTimeout( function () {
 					ttsDropdown.style.display = 'none';
+					syncModelInfo(
+						ttsSearchInput.value,
+						allTtsModels,
+						isTtsLoaded,
+						ttsInfoEl
+					);
 				}, 200 );
 			} );
 
@@ -1652,6 +1732,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			decisionSearchInput.addEventListener( 'blur', function () {
 				setTimeout( function () {
 					decisionDropdown.style.display = 'none';
+					syncModelInfo(
+						decisionSearchInput.value,
+						allDecisionModels,
+						isDecisionLoaded,
+						decisionInfoEl
+					);
 				}, 200 );
 			} );
 
@@ -1716,6 +1802,12 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			embeddingSearchInput.addEventListener( 'blur', function () {
 				setTimeout( function () {
 					embeddingDropdown.style.display = 'none';
+					syncModelInfo(
+						embeddingSearchInput.value,
+						allEmbeddingModels,
+						isEmbeddingLoaded,
+						embeddingInfoEl
+					);
 				}, 200 );
 			} );
 
