@@ -988,8 +988,14 @@ function supportsTools( model: OpenRouterModel ): boolean {
 			return m.id === selectedModelId;
 		} );
 		const voices = foundModel?.supported_voices;
+		const voiceWrapper = document.getElementById(
+			'openrouter-tts-voice-wrapper'
+		);
 
 		if ( Array.isArray( voices ) && voices.length > 0 ) {
+			if ( voiceWrapper ) {
+				voiceWrapper.hidden = false;
+			}
 			const defaultOpt = document.createElement( 'option' );
 			defaultOpt.value = '';
 			defaultOpt.textContent =
@@ -1017,6 +1023,9 @@ function supportsTools( model: OpenRouterModel ): boolean {
 				}
 			}
 		} else {
+			if ( voiceWrapper ) {
+				voiceWrapper.hidden = true;
+			}
 			const opt = document.createElement( 'option' );
 			opt.value = '';
 			opt.textContent =

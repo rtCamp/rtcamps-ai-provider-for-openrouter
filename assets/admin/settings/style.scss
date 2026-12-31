@@ -262,6 +262,24 @@
 	}
 }
 
+.openrouter-tts-voice-wrapper {
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid #f1f5f9;
+
+	&[hidden] {
+		display: none;
+	}
+
+	.openrouter-tts-voice-label {
+		display: block;
+		font-weight: 600;
+		font-size: 13px;
+		color: #0f172a;
+		margin-bottom: 8px;
+	}
+}
+
 .openrouter-voice-select.regular-text {
 	max-width: 28rem;
 	min-width: 18rem;
