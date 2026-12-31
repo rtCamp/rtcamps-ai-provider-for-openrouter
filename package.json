@@ -21,7 +21,7 @@
 	"dependencies": {
 		"@wordpress/api-fetch": "^8.4.1",
 		"@wordpress/dom-ready": "^5.4.1",
-		"@wordpress/i18n": "^6.30.0"
+		"@wordpress/i18n": "^7.4.1"
 	},
 	"devDependencies": {
 		"@wordpress/eslint-plugin": "^28.2.0",
